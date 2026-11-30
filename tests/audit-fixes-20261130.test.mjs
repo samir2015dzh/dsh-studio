@@ -437,8 +437,8 @@ test("[8] 冲突裁决建议：模型批量拟定 rule/dismiss 口径 + 无需�
 	mkdirSync(join(skillsDir, "host-header"), { recursive: true });
 	mkdirSync(join(skillsDir, "strict-deploy"), { recursive: true });
 	mkdirSync(join(skillsDir, "fast-deploy"), { recursive: true });
-	writeFileSync(join(skillsDir, "bypass-403", "SKILL.md"), "---\nname: bypass-403\ndescription: Playbook when encountering access control bypass on restricted HTTP endpoints\n---\n# 403\n1. Check path\n");
-	writeFileSync(join(skillsDir, "host-header", "SKILL.md"), "---\nname: host-header\ndescription: Playbook when encountering Host header routing on restricted HTTP endpoints\n---\n# Host\n1. Check Host\n");
+	writeFileSync(join(skillsDir, "bypass-403", "SKILL.md"), "---\nname: bypass-403\ndescription: Playbook when testing restricted HTTP endpoint access control bypass\n---\n# 403\n1. Check path\n");
+	writeFileSync(join(skillsDir, "host-header", "SKILL.md"), "---\nname: host-header\ndescription: Playbook when testing restricted HTTP endpoint access control headers\n---\n# Host\n1. Check Host\n");
 	writeFileSync(join(skillsDir, "strict-deploy", "SKILL.md"), "---\nname: strict-deploy\ndescription: 生产环境标准发布流程\n---\n# 生产\n1. 必须先跑完整回归测试再部署上线\n");
 	writeFileSync(join(skillsDir, "fast-deploy", "SKILL.md"), "---\nname: fast-deploy\ndescription: 预览环境极速发布流程\n---\n# 预览\n1. 不要先跑完整回归测试再部署上线\n");
 
@@ -550,5 +550,215 @@ test("[9] 面板全自动开关（governance / optimizer / distill patchConfig�
 	const distSt = await dist.patchConfig({ enabled: true });
 	assert.equal(distSt.config.enabled, true);
 });
+
+test("[10] 教训补丁含红线字样批准不误拦 + 冲突检测消除英文双字母与通用命令误报 + 旧版误报自动消解", async () => {
+	const govDir = join(fakeHome, "gov-redline-and-fp");
+	const optDir = join(fakeHome, "opt-redline-and-fp");
+	const skillsDir = join(fakeHome, "fp-skills");
+	process.env.DSH_STUDIO_GOVERNANCE_DIR = govDir;
+	process.env.DSH_STUDIO_OPTIMIZER_DIR = optDir;
+
+	const putSkill = (name, content) => {
+		mkdirSync(join(skillsDir, name), { recursive: true });
+		const f = join(skillsDir, name, "SKILL.md");
+		writeFileSync(f, content);
+		return f;
+	};
+
+	const blockedFetchFile = putSkill(
+		"blocked-url-fetch",
+		[
+			"---",
+			"name: blocked-url-fetch",
+			"description: Fetch blocked pages safely when direct HTTP fails.",
+			"---",
+			"# Blocked URL Fetch",
+			"",
+			"### 6. 禁止动作（DNS 污染场景尤其要看）",
+			"- 严禁绕过沙箱代理私自探测。",
+			""
+		].join("\n")
+	);
+
+	putSkill(
+		"401-403-bypass-techniques",
+		"---\nname: 401-403-bypass-techniques\ndescription: 401/403 bypass playbook. Use when encountering access-denied responses on admin panels, API endpoints, or restricted paths. Covers path manipulation, HTTP method tampering, and header overrides.\n---\n# 403\n1. Test path normalization.\n"
+	);
+	putSkill(
+		"http-host-header-attacks",
+		"---\nname: http-host-header-attacks\ndescription: HTTP Host header injection and routing abuse playbook. Use when the application trusts the Host header for generating URLs, routing requests, or access control decisions.\n---\n# Host\n1. Probe X-Forwarded-Host.\n"
+	);
+	putSkill(
+		"reverse-shell-techniques",
+		[
+			"---",
+			"name: reverse-shell-techniques",
+			"description: Reverse shell reference for authorized penetration testing.",
+			"---",
+			"# Reverse Shells",
+			"```bash",
+			"use exploit/multi/handler",
+			"set PAYLOAD linux/x64/meterpreter/reverse_tcp",
+			"run",
+			"for p in 4444 4445; do echo $p; done",
+			"python3 -c 'import socket'",
+			"bash -i",
+			"git status",
+			"```",
+			"1. Call `write_file` only inside authorized lab notes.",
+			""
+		].join("\n")
+	);
+	putSkill(
+		"dataviz",
+		[
+			"---",
+			"name: dataviz",
+			"description: Data visualization design rules for charts and dashboards.",
+			"---",
+			"# Dataviz",
+			"- Don't use pie charts for more than 5 categories.",
+			"- Never truncate bar chart axes for visual drama.",
+			"- Avoid rainbow palettes when a sequential set works.",
+			"- Do not overload dashboards because users scan quickly.",
+			""
+		].join("\n")
+	);
+	putSkill(
+		"dsh-file-ops-via-platform-tools",
+		[
+			"---",
+			"name: dsh-file-ops-via-platform-tools",
+			"description: Use platform file tools when reading or writing files inside DSH.",
+			"---",
+			"# File Ops",
+			"- 不要用 bash 或 python3 逐个读写文件，也不要直接调 write_file 覆盖未备份原件。",
+			"- 不要手动拼装客户端包，必须运行 `build_client_bundle`。",
+			""
+		].join("\n")
+	);
+	putSkill(
+		"customize-skills-outside-upstream-git",
+		[
+			"---",
+			"name: customize-skills-outside-upstream-git",
+			"description: Use when modifying a skill inside an upstream git checkout before git pull.",
+			"---",
+			"# Upstream Skill",
+			"- Never edit upstream skill files in place before git pull.",
+			"- 必须运行 `build_client_bundle`。",
+			""
+		].join("\n")
+	);
+
+	// 预置旧版 v1 冲突库的误报 open 项 + 1 条已裁决项
+	mkdirSync(govDir, { recursive: true });
+	writeFileSync(
+		join(govDir, "conflicts.json"),
+		JSON.stringify(
+			{
+				v: 1,
+				items: {
+					"conf-91ad1330d1a7": {
+						id: "conf-91ad1330d1a7",
+						type: "trigger-overlap",
+						similarity: 0.484,
+						status: "open",
+						pair: [{ name: "401-403-bypass-techniques" }, { name: "http-host-header-attacks" }],
+						evidence: []
+					},
+					"conf-581ea8a22eb0": {
+						id: "conf-581ea8a22eb0",
+						type: "tool-conflict",
+						tool: "use",
+						status: "open",
+						pair: [{ name: "dataviz" }, { name: "reverse-shell-techniques" }],
+						evidence: []
+					},
+					"conf-ruled000001": {
+						id: "conf-ruled000001",
+						type: "contradiction",
+						status: "ruled",
+						ruling: "保留既有裁决",
+						pair: [{ name: "dataviz", key: "k1" }, { name: "blocked-url-fetch", key: "k2" }],
+						evidence: []
+					}
+				}
+			},
+			null,
+			2
+		)
+	);
+
+	// 预置含「红线 / 禁止」字样的优化丢弃记录，验证教训补丁生成与批准写入均不误报「补丁触碰红线，不应用」
+	mkdirSync(optDir, { recursive: true });
+	writeFileSync(
+		join(optDir, "discards.jsonl"),
+		JSON.stringify({
+			id: "disc-20261130-redline-1",
+			at: "2026-11-30T14:00:00Z",
+			skill: "blocked-url-fetch",
+			kind: "redline",
+			reasons: ["红线：section added ### 6. 禁止动作（DNS 污染场景尤其要看）"]
+		}) + "\n"
+	);
+
+	const gov = createGovernance({ pluginConfig: { roots: [skillsDir] }, logger: { info() {}, warn() {}, error() {} } });
+
+	// 首次读取 status 即自动复核并消解旧版 v1 误报，同时保留已 ruled 记录
+	const stInit = await gov.status();
+	assert.equal(stInit.conflicts.length, 0, "旧版 v1 误报 open 项被自动复核消解：" + JSON.stringify(stInit.conflicts));
+	assert.equal(stInit.conflictCounts.resolved, 2);
+	assert.equal(stInit.conflictCounts.ruled, 1);
+
+	// 跑全量冲突与教训轮次：无关技能 0 误报，含「禁止 / 红线」字样的教训提案可顺利批准写入与撤回
+	const round = await gov.runRound({ only: ["conflicts", "lessons"] });
+	assert.equal(round.counts.conflictsFound, 0, "重扫后无关技能间零误报：" + JSON.stringify(round.conflicts));
+	const proposals = await gov.listProposals({ status: "pending" });
+	const lessonProp = proposals.find((p) => p.skill === "blocked-url-fetch" && p.type === "lesson");
+	assert.ok(lessonProp, "生成了 blocked-url-fetch 的教训补丁提案");
+
+	const approved = await gov.decide({ id: lessonProp.id, decision: "approve" });
+	assert.equal(approved.proposal.status, "approved");
+	const afterPatch = readFileSync(blockedFetchFile, "utf8");
+	assert.match(afterPatch, /## 经验教训（治理整理，所有者批准后写入）/);
+	assert.match(afterPatch, /禁止动作/);
+
+	// 撤回刚写入的含红线字样教训同样不被红线误拦
+	const lessonId = lessonProp.lessonIds[0];
+	const wd = await gov.decide({ id: lessonId, decision: "withdraw", reason: "测试撤回" });
+	assert.ok(wd.proposal?.id);
+	const wdDone = await gov.decide({ id: wd.proposal.id, decision: "approve" });
+	assert.equal(wdDone.proposal.status, "approved");
+	assert.doesNotMatch(readFileSync(blockedFetchFile, "utf8"), /经验教训/);
+
+	// 安全兜底：若候选文件被篡改到了经验教训段以外的正文，approvePatch 仍会以 403 拒绝
+	const { createHash } = await import("node:crypto");
+	const tampered = readFileSync(blockedFetchFile, "utf8") + "\n额外篡改普通正文行\n";
+	const tamperedSha = createHash("sha256").update(tampered).digest("hex");
+	const tamperedCand = join(govDir, "candidates", tamperedSha + ".md");
+	mkdirSync(join(govDir, "candidates"), { recursive: true });
+	writeFileSync(tamperedCand, tampered);
+	const baseRaw = readFileSync(blockedFetchFile, "utf8");
+	const baseSha = createHash("sha256").update(baseRaw).digest("hex");
+	writeFileSync(
+		join(govDir, "proposals", "gprop-tampered-1.json"),
+		JSON.stringify({
+			id: "gprop-tampered-1",
+			type: "lesson",
+			status: "pending",
+			skill: "blocked-url-fetch",
+			key: "skill:" + blockedFetchFile,
+			target: blockedFetchFile,
+			baseSha,
+			candidateFile: tamperedCand,
+			candidateSha: tamperedSha,
+			lessonIds: [],
+			summary: "tampered"
+		})
+	);
+	await assert.rejects(gov.decide({ id: "gprop-tampered-1", decision: "approve" }), /补丁触碰红线，不应用/);
+});
+
 
 

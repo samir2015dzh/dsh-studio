@@ -29,6 +29,7 @@ export const CLIENT_FILES = [
 	"ExtractorPanel.js",
 	"SnapshotPanel.js",
 	"skill-dialogs.js",
+	"EvolutionPanel.js",
 	"SkillManagerPanel.js",
 	"index.js"
 ];

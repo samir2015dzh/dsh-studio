@@ -151,7 +151,82 @@ var Api = class {
 	async distillSource(id) {
 		return request("/api/dsh-studio/distill/source?id=" + encodeURIComponent(id));
 	}
-	/** MCP 按需加载：注册表、档位、空闲阈值。 */
+	/** 进化地基：7天遥测、版本历史与一键回滚。 */
+	async telemetryStats(weeks) {
+		const qs = weeks !== undefined ? "?weeks=" + encodeURIComponent(String(weeks)) : "";
+		return request("/api/dsh-studio/telemetry/stats" + qs);
+	}
+	async historyList(params) {
+		const parts = [];
+		if (params && params.name) parts.push("name=" + encodeURIComponent(params.name));
+		if (params && params.kind) parts.push("kind=" + encodeURIComponent(params.kind));
+		if (params && params.limit) parts.push("limit=" + encodeURIComponent(String(params.limit)));
+		return request("/api/dsh-studio/history" + (parts.length > 0 ? "?" + parts.join("&") : ""));
+	}
+	async historyRollback(target, versionId, reason) {
+		const body = { target, versionId };
+		if (reason) body.reason = reason;
+		return postJson("/api/dsh-studio/history/rollback", body);
+	}
+	/** 技能自动优化回路与点名放行（override 仅限面板 loopback）。 */
+	async optimizerStatus() {
+		return request("/api/dsh-studio/optimizer/status");
+	}
+	async optimizerRun(skill) {
+		return postJson("/api/dsh-studio/optimizer/run", skill ? { skill } : {});
+	}
+	async optimizerDecide(id, decision, reason) {
+		const body = { id, decision };
+		if (reason) body.reason = reason;
+		return postJson("/api/dsh-studio/optimizer/decide", body);
+	}
+	async optimizerOverride(discardId, reason) {
+		return postJson("/api/dsh-studio/optimizer/override", { discardId, reason });
+	}
+	async optimizerReport(id) {
+		return request("/api/dsh-studio/optimizer/report?id=" + encodeURIComponent(id));
+	}
+	/** 技能库治理：合并提案、冲突报告、经验教训。 */
+	async governanceStatus(skill) {
+		const qs = skill ? "?skill=" + encodeURIComponent(skill) : "";
+		return request("/api/dsh-studio/governance/status" + qs);
+	}
+	async governanceRun(only) {
+		return postJson("/api/dsh-studio/governance/run", Array.isArray(only) ? { only } : {});
+	}
+	async governanceDecide(id, decision, reason) {
+		const body = { id, decision };
+		if (reason) body.reason = reason;
+		return postJson("/api/dsh-studio/governance/decide", body);
+	}
+	async governanceReport(id) {
+		return request("/api/dsh-studio/governance/report?id=" + encodeURIComponent(id));
+	}
+	/** Studio 级全量备份包与跨机恢复。 */
+	async studioBackupStatus() {
+		return request("/api/dsh-studio/studio-backup/status");
+	}
+	async studioBackupExport(label, to) {
+		const body = {};
+		if (label) body.label = label;
+		if (to) body.to = to;
+		return postJson("/api/dsh-studio/studio-backup/export", body);
+	}
+	async studioBackupVerify(payload) {
+		return postJson("/api/dsh-studio/studio-backup/verify", payload || {});
+	}
+	async studioBackupRestore(payload) {
+		return postJson("/api/dsh-studio/studio-backup/restore", payload || {});
+	}
+	async studioBackupRemote(action, id) {
+		const body = { action };
+		if (id) body.id = id;
+		return postJson("/api/dsh-studio/studio-backup/remote", body);
+	}
+	async studioBackupReport(id) {
+		return request("/api/dsh-studio/studio-backup/report?id=" + encodeURIComponent(id));
+	}
+	/** MCP 按需加载：注册表、档位、空闲阈值、重验与目录评测。 */
 	async mcpList() {
 		return request("/api/dsh-studio/mcp");
 	}
@@ -179,6 +254,15 @@ var Api = class {
 	}
 	async mcpSettings(patch) {
 		return postJson("/api/dsh-studio/mcp/settings", patch);
+	}
+	async mcpVerify(name, opts) {
+		return postJson("/api/dsh-studio/mcp/verify", Object.assign({ name }, opts));
+	}
+	async mcpCatalogEval() {
+		return request("/api/dsh-studio/mcp/catalog-eval");
+	}
+	async mcpCatalogEvalRun() {
+		return request("/api/dsh-studio/mcp/catalog-eval/run", { method: "POST" });
 	}
 	/** 凭据明文只走这条 loopback 路由按需取，列表里永远是掩码。 */
 	async mcpCredential(name, kind, key) {

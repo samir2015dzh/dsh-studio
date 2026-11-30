@@ -72,18 +72,30 @@ function PolicyRow({ skill, disabled, onToggle }) {
 		item("自己可用", skill.userInvocable, "userInvocable", "你能用斜杠命令调用")
 	);
 }
-/** One skill row in the list view——和 MCP 面板同一套行卡语言。 */
-function SkillRow({ skill, selected, onSelect, onToggle, onDelete, showGroup }) {
+/** One skill row in the list view——和 MCP 面板同一套行卡语言，带 7 日触发热度微徽标。 */
+function SkillRow({ skill, selected, onSelect, onToggle, onDelete, showGroup, usage }) {
 	const editable = skill.editable === true;
 	const active = skill.modelInvocable === true && skill.userInvocable === true;
 	const badges = [];
 	if (showGroup && typeof skill.group === "string" && skill.group !== "") {
 		badges.push(h("span", { className: "dshs-tag is-accent", key: "grp" }, skill.group));
 	}
-	badges.push(h("span", { className: "dshs-tag", key: "src" }, sourceLabel(skill.source)));
+	badges.push(h("span", { className: "dshs-tag is-muted", key: "src" }, sourceLabel(skill.source)));
+	if (usage && usage.triggers > 0) {
+		badges.push(
+			h(
+				"span",
+				{
+					className: usage.failureRate > 0.2 ? "dshs-tag is-warn" : "dshs-tag is-ok",
+					key: "use",
+					title: "近 7 天触发 " + usage.triggers + " 次 · 注入 " + (usage.injections ?? 0) + " 次"
+				},
+				"7日 ×" + usage.triggers
+			)
+		);
+	}
 	if (skill.nested) badges.push(h("span", { className: "dshs-tag is-warn", key: "nest" }, "嵌套"));
 	if (!editable) badges.push(h("span", { className: "dshs-tag is-line", key: "ro" }, "只读"));
-	// 宿主只认 kebab-case 的 frontmatter name，中文名会让它默默加载不了
 	if (skill.nameValid === false) {
 		badges.push(
 			h(
@@ -99,7 +111,7 @@ function SkillRow({ skill, selected, onSelect, onToggle, onDelete, showGroup }) 
 		);
 	}
 	if (Array.isArray(skill.shadows) && skill.shadows.length > 0) {
-		badges.push(h("span", { className: "dshs-tag", key: "sw", title: "盖住了 " + skill.shadows.join(", ") }, "盖住 " + skill.shadows.length + " 个"));
+		badges.push(h("span", { className: "dshs-tag is-muted", key: "sw", title: "盖住了 " + skill.shadows.join(", ") }, "盖住 " + skill.shadows.length + " 个"));
 	}
 	return h(
 		"div",
@@ -114,7 +126,7 @@ function SkillRow({ skill, selected, onSelect, onToggle, onDelete, showGroup }) 
 				onSelect();
 			}
 		},
-		h("span", { className: active ? "dshs-dot is-on" : "dshs-dot", title: active ? "已启用" : "未完全启用" }),
+		h("span", { className: active ? "dshs-dot is-on" : "dshs-dot is-off", title: active ? "已启用" : "未完全启用" }),
 		h(
 			"div",
 			{ className: "dshs-main" },
@@ -140,15 +152,20 @@ function SkillRow({ skill, selected, onSelect, onToggle, onDelete, showGroup }) 
 				: null,
 			h(
 				"label",
-				{ className: "dshs-toggle", style: { opacity: editable ? 1 : 0.5 }, title: editable ? "启用 / 停用" : "只读，不能切换" },
+				{ className: "dshs-toggle", style: { opacity: editable ? 1 : 0.45 }, title: editable ? "启用 / 停用" : "只读，不能切换" },
 				h("input", {
 					type: "checkbox",
 					className: "dshs-switch",
+					"aria-label": "启用 " + skill.name,
 					checked: active,
 					disabled: !editable,
 					onChange: (event) => onToggle({ enabled: event.target.checked })
-				}),
-				"启用"
+				})
+			),
+			h(
+				"svg",
+				{ className: "dshs-row-chev", width: 13, height: 13, viewBox: "0 0 14 14", "aria-hidden": "true" },
+				h("path", { d: "M5.2 3.2 L9 7 L5.2 10.8", fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
 			)
 		)
 	);

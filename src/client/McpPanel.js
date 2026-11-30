@@ -83,17 +83,17 @@ function McpPanel() {
 
 	const verifyOne = (server) =>
 		run(async () => {
-			const r = await api.mcpVerify(server.name, { resetBreaker: true });
+			const r = await api.mcpVerify(server.name, { reset: true, promote: true });
 			const ok = r && r.verify && r.verify.status === "verified";
-			setMsg(ok ? server.name + " 握手验证通过，已解除试运行限制" : server.name + " 验证未通过：" + ((r && r.verify && r.verify.error) || "请检查上游服务"));
+			setMsg(ok ? server.name + (r.promoted ? " 握手验证通过，已解除试运行限制" : " 握手验证通过") : server.name + " 验证未通过：" + ((r && r.verify && r.verify.error) || "请检查上游服务"));
 			refresh();
 		}, server.name);
 
 	const rollbackCorruptRegistry = () =>
 		run(async () => {
-			const hist = await api.historyList({ name: "mcp-registry", limit: 5 });
-			const target = (hist.records || [])[0];
-			if (!target) throw new Error("未找到可恢复的历史版本记录，若确认放弃旧配置请点「确认并重新开始」。");
+			const hist = await api.historyList({ name: "mcp-registry", limit: 20 });
+			const target = (hist.records || []).find((r) => r && r.state && r.state.exists === true && r.action !== "registry-corrupt" && r.action !== "registry-missing");
+			if (!target) throw new Error("未找到损坏前的有效历史版本记录，若确认放弃旧配置请点「确认并重新开始」。");
 			await api.historyRollback("mcp-registry", target.id, "面板从损坏保护态恢复至 " + target.id);
 			await api.mcpCorruptAck().catch(() => null);
 			setMsg("已回滚注册表至历史版本 " + target.id);
@@ -578,7 +578,7 @@ function McpPanel() {
 										const result = await api.mcpPrefetch(server.name);
 										setMsg(server.name + " 拉到 " + result.toolCount + " 个工具（试连后已断开）");
 										refresh();
-									});
+									}, server.name);
 								}
 							}
 						},
@@ -606,6 +606,32 @@ function McpPanel() {
 	};
 
 	const latestEval = catEval && Array.isArray(catEval.runs) && catEval.runs.length > 0 ? catEval.runs[0] : null;
+	const pendingVerifyServers = servers.filter((s) => s.tier !== "disabled" && (s.trial === true || (s.verify && s.verify.status === "failed") || breakerTripped(s)));
+	const pendingTakeoverServers = servers.filter((s) => s.sourceRowId && s.nativeDisabled !== true);
+
+	const verifyAllPending = () =>
+		run(async () => {
+			if (pendingVerifyServers.length === 0) return;
+			let okCount = 0;
+			for (const s of pendingVerifyServers) {
+				const r = await api.mcpVerify(s.name, { reset: true, promote: true }).catch(() => null);
+				if (r && r.verify && r.verify.status === "verified") okCount += 1;
+			}
+			setMsg("批量验证转正完成：通过 " + okCount + " / " + pendingVerifyServers.length + " 个");
+			refresh();
+		});
+
+	const takeoverAllPending = () =>
+		run(async () => {
+			if (pendingTakeoverServers.length === 0) return;
+			let doneCount = 0;
+			for (const s of pendingTakeoverServers) {
+				const r = await api.mcpTakeover(s.name).catch(() => null);
+				if (r && r.ok !== false) doneCount += 1;
+			}
+			setMsg("已一键接管 " + doneCount + " 个原生 MCP 条目（重启 DSH 后全部按需加载）");
+			refresh();
+		});
 
 	return h(
 		"div",
@@ -616,6 +642,12 @@ function McpPanel() {
 			h(
 				"div",
 				{ className: "dshs-row" },
+				pendingTakeoverServers.length > 1
+					? h("button", { className: "dshs-btn dshs-btn-pri", disabled: busy, onClick: takeoverAllPending }, "一键接管（" + pendingTakeoverServers.length + "）")
+					: null,
+				pendingVerifyServers.length > 1
+					? h("button", { className: "dshs-btn", disabled: busy, onClick: verifyAllPending }, "一键重验转正（" + pendingVerifyServers.length + "）")
+					: null,
 				h("button", { className: "dshs-btn", disabled: busy || checking, onClick: checking ? undefined : checkUpdates, title: "会联网查 npm / git 上游，只检查不更新" }, checking ? "检查中…" : "检查更新"),
 				h("button", { className: "dshs-btn", disabled: busy, onClick: refresh }, "刷新")
 			)

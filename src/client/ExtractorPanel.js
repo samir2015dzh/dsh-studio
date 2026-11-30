@@ -162,6 +162,38 @@ function ExtractorPanel() {
 			await load();
 		});
 
+	const acceptAllCands = () =>
+		run(async () => {
+			if (candidates.length === 0) return;
+			const r = await api.extractAccept(candidates.map((c) => c.id));
+			setMsg("已一键接受全部候选：" + ((r && r.written && r.written.length) ? r.written.length + " 条写入" : "完成"));
+			await load();
+		});
+
+	const rejectAllCands = () =>
+		run(async () => {
+			if (candidates.length === 0) return;
+			await api.extractReject(candidates.map((c) => c.id));
+			setMsg("已一键忽略全部 " + candidates.length + " 条旧版候选。");
+			await load();
+		});
+
+	const toggleDistillAuto = (nextEnabled) =>
+		run(async () => {
+			await api.distillConfig({ enabled: Boolean(nextEnabled) });
+			setMsg(nextEnabled ? "已开启闲时自动处理蒸馏草稿队列" : "已关闭闲时自动处理蒸馏草稿队列");
+			await load();
+		});
+
+	const discardFailedDrafts = () =>
+		run(async () => {
+			const failedList = distillDrafts.filter((d) => ["failed", "merge-rejected"].includes(d.status));
+			if (failedList.length === 0) return;
+			await api.distillBatchDecide(failedList.map((d) => ({ id: d.id, decision: "discard", reason: "面板一键清理未过门草稿" })));
+			setMsg("已一键清理 " + failedList.length + " 条未过门草稿。");
+			await load();
+		});
+
 	const runDistill = () =>
 		run(async () => {
 			const report = await api.distillRun();
@@ -332,6 +364,18 @@ function ExtractorPanel() {
 				"div",
 				{ className: "dshs-row" },
 				h(
+					"label",
+					{ className: "dshs-toggle", style: { fontSize: "12px", fontWeight: 600 } },
+					h("input", {
+						type: "checkbox",
+						className: "dshs-switch",
+						disabled: busy,
+						checked: Boolean(distillView?.config?.enabled),
+						onChange: (e) => void toggleDistillAuto(e.target.checked)
+					}),
+					"闲时自动过门入库"
+				),
+				h(
 					"button",
 					{
 						className: "dshs-btn dshs-btn-sm dshs-btn-pri",
@@ -340,7 +384,10 @@ function ExtractorPanel() {
 					},
 					"处理一批草稿（会调用模型）"
 				),
-				h("span", { className: "dshs-sub" }, "草稿过评估门后入库，相似技能自动转为上方「进化与治理」页签中的合并提案 · 闲时批量" + (distillView?.config?.enabled ? "已开启" : "默认关闭"))
+				distillDrafts.some((d) => ["failed", "merge-rejected"].includes(d.status))
+					? h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost", disabled: busy, onClick: () => void discardFailedDrafts() }, "一键清理未过门项")
+					: null,
+				h("span", { className: "dshs-sub" }, "草稿自动过评估门入库，相似技能自动转入「进化与治理」合并提案")
 			),
 			distillDrafts.length === 0
 				? h("div", { className: "dshs-empty", style: { padding: "14px" } }, "暂无排队或最近处理的蒸馏草稿。")
@@ -462,7 +509,21 @@ function ExtractorPanel() {
 			? h(
 					"div",
 					{ className: "dshs-list" },
-					sectionTitle("旧版待确认候选", candidates.length),
+					h(
+						"div",
+						{ className: "dshs-row", style: { marginTop: "4px" } },
+						h("b", { style: { fontSize: "12.5px" } }, "旧版待确认候选"),
+						h("span", { className: "dshs-tag" }, String(candidates.length)),
+						h("span", { className: "dshs-grow" }),
+						candidates.length > 1
+							? h(
+									"div",
+									{ className: "dshs-row", style: { gap: "6px" } },
+									h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => void acceptAllCands() }, "一键全部接受"),
+									h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => void rejectAllCands() }, "一键全部忽略")
+								)
+							: null
+					),
 					...candidates.map((c) =>
 						editingId === c.id
 							? h("div", { key: c.id, className: "dshs-card", style: { gap: "8px" } }, ...[

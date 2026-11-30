@@ -95,9 +95,10 @@ function SnapshotRow({ item, busy, onPreview, onRestore, onDelete }) {
 
 /** 恢复预览：只列会变的文件。 */
 function SnapshotPreview({ preview, onClose }) {
-	const rows = (preview.plan ?? []).filter((p) => p.action !== "same").slice(0, 60);
-	const created = typeof preview.create === "number" ? preview.create : rows.filter((p) => p.action === "create").length;
-	const overwritten = typeof preview.overwrite === "number" ? preview.overwrite : rows.filter((p) => p.action !== "create").length;
+	const changed = (preview.plan ?? []).filter((p) => p.action !== "same");
+	const rows = changed.slice(0, 60);
+	const created = typeof preview.create === "number" ? preview.create : changed.filter((p) => p.action === "create").length;
+	const overwritten = typeof preview.overwrite === "number" ? preview.overwrite : changed.filter((p) => p.action !== "create").length;
 	const same = typeof preview.same === "number" ? preview.same : Math.max(0, (preview.total ?? 0) - created - overwritten);
 	return h(
 		"div",
@@ -128,12 +129,13 @@ function SnapshotPreview({ preview, onClose }) {
 }
 
 /** Studio 级跨机全量包面板（对接 /api/dsh-studio/studio-backup/*）。 */
-function StudioBundleSection({ busy, run, setMsg }) {
+function StudioBundleSection({ busy, run, setMsg, refreshRef }) {
 	const [status, setStatus] = React.useState(null);
 	const [pkgLabel, setPkgLabel] = React.useState("");
 	const [copyTo, setCopyTo] = React.useState("");
 	const [extFile, setExtFile] = React.useState("");
 	const [report, setReport] = React.useState(null);
+	const [resolutions, setResolutions] = React.useState({});
 
 	const loadBundleStatus = React.useCallback(async () => {
 		try {
@@ -144,8 +146,12 @@ function StudioBundleSection({ busy, run, setMsg }) {
 	}, []);
 
 	React.useEffect(() => {
+		if (refreshRef) refreshRef.current = loadBundleStatus;
 		loadBundleStatus();
-	}, [loadBundleStatus]);
+		return () => {
+			if (refreshRef) refreshRef.current = null;
+		};
+	}, [loadBundleStatus, refreshRef]);
 
 	const pkgs = (status && status.packages) || [];
 	const remoteReady = Boolean(status && status.remote && status.remote.configured);
@@ -165,16 +171,31 @@ function StudioBundleSection({ busy, run, setMsg }) {
 			setMsg(r.ok ? "SHA256 校验全部通过：" + r.id + "（" + (r.stats?.entries ?? 0) + " 项）" : "校验发现异常：" + (r.errors || []).join("；"));
 		});
 
-	const doRestorePkg = (payload, dryRun) =>
+	const doRestorePkg = (payload, dryRun, chosenResolutions) =>
 		run(async () => {
-			const r = await api.studioBackupRestore(Object.assign({}, payload, { dryRun }));
+			const activeRes = chosenResolutions && Object.keys(chosenResolutions).length > 0 ? chosenResolutions : undefined;
+			const r = await api.studioBackupRestore(Object.assign({}, payload, { dryRun }, activeRes ? { resolutions: activeRes } : {}));
+			const pendingList = Array.isArray(r.pending) ? r.pending : [];
+			if (dryRun) {
+				const nextRes = {};
+				for (const p of pendingList) nextRes[p.id] = resolutions[p.id] || "local";
+				setResolutions(nextRes);
+			}
+			const failedCount = (r.counts && r.counts.failed) || 0;
+			const missingCreds = Array.isArray(r.needsCredentials) ? r.needsCredentials.length : 0;
 			setReport({
 				title: (dryRun ? "跨机恢复预演 · " : "跨机恢复报告 · ") + (r.id || ""),
 				markdown: r.markdown || JSON.stringify(r.counts || {}, null, 2),
-				pendingCount: (r.pending || []).length,
-				payload: dryRun ? payload : null
+				pendingCount: pendingList.length,
+				pending: pendingList,
+				payload: dryRun || pendingList.length > 0 ? payload : null
 			});
-			setMsg(dryRun ? "已完成无损恢复预演，请查看下方报告。" : "已完成 Studio 合并恢复（写前已自动生成保护包）。");
+			const notes = [];
+			if (pendingList.length > 0) notes.push("待裁冲突 " + pendingList.length + " 项");
+			if (missingCreds > 0) notes.push("需补凭据 " + missingCreds + " 处");
+			if (failedCount > 0) notes.push("失败 " + failedCount + " 项");
+			const suffix = notes.length > 0 ? "（" + notes.join("，") + "）" : "";
+			setMsg((dryRun ? "已完成无损恢复预演，请查看下方报告" : "已完成 Studio 合并恢复（写前已自动生成保护包）") + suffix + "。");
 			await loadBundleStatus();
 		});
 
@@ -240,10 +261,31 @@ function StudioBundleSection({ busy, run, setMsg }) {
 						report.pendingCount > 0 ? h("span", { className: "dshs-tag is-warn" }, "待裁冲突 " + report.pendingCount) : h("span", { className: "dshs-tag is-ok" }, "无冲突"),
 						h("span", { className: "dshs-grow" }),
 						report.payload
-							? h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doRestorePkg(report.payload, false) }, "确认执行合并恢复")
+							? h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doRestorePkg(report.payload, false, resolutions) }, "确认执行合并恢复")
 							: null,
 						h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost", onClick: () => setReport(null) }, "关闭 ✕")
 					),
+					report.pending && report.pending.length > 0
+						? h(
+								"div",
+								{ className: "dshs-list", style: { gap: "6px", marginBottom: "8px" } },
+								...report.pending.map((p) =>
+									h(
+										"div",
+										{ key: p.id, className: "dshs-row", style: { justifyContent: "space-between", fontSize: "12px" } },
+										h("span", { className: "dshs-mono", style: { wordBreak: "break-all" } }, p.id + " — " + (p.reason || "同名内容不一致")),
+										h(Seg, {
+											value: resolutions[p.id] || "local",
+											options: [
+												["local", "保留本机"],
+												["package", "采用包内"]
+											],
+											onChange: (val) => setResolutions((prev) => Object.assign({}, prev, { [p.id]: val }))
+										})
+									)
+								)
+							)
+						: null,
 					h(MarkdownPreview, { text: report.markdown })
 				)
 			: null,
@@ -515,6 +557,7 @@ function SnapshotPanel() {
 
 	const sched = schedule === null ? { enabled: false, intervalHours: 24, keep: 10 } : schedule;
 	const [schedDraft, setSchedDraft] = React.useState({});
+	const bundleRefreshRef = React.useRef(null);
 	const changeSchedule = async (patch) => {
 		setErr("");
 		try {
@@ -594,7 +637,7 @@ function SnapshotPanel() {
 					h("span", { role: "tab", tabIndex: 0, "aria-selected": mode === "snapshot", className: mode === "snapshot" ? "dshs-chip is-on" : "dshs-chip", onClick: () => setMode("snapshot") }, "本机快照"),
 					h("span", { role: "tab", tabIndex: 0, "aria-selected": mode === "bundle", className: mode === "bundle" ? "dshs-chip is-on" : "dshs-chip", onClick: () => setMode("bundle") }, "跨机全量包")
 				),
-				h("button", { className: "dshs-btn", disabled: busy, onClick: refresh }, "刷新")
+				h("button", { className: "dshs-btn", disabled: busy, onClick: () => (mode === "bundle" && bundleRefreshRef.current ? bundleRefreshRef.current() : refresh()) }, "刷新")
 			)
 		),
 		err !== "" || msg !== ""
@@ -608,7 +651,7 @@ function SnapshotPanel() {
 				})
 			: null,
 		mode === "bundle"
-			? h(StudioBundleSection, { busy, run, setMsg })
+			? h(StudioBundleSection, { busy, run, setMsg, refreshRef: bundleRefreshRef })
 			: h(
 					"div",
 					{ className: "dshs-list", style: { gap: "11px" } },

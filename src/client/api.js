@@ -148,6 +148,12 @@ var Api = class {
 	async distillDecide(id, decision, reason) {
 		return postJson("/api/dsh-studio/distill/decide", { id, decision, reason });
 	}
+	async distillConfig(patch) {
+		return postJson("/api/dsh-studio/distill/decide", { decision: "config", patch: patch || {} });
+	}
+	async distillBatchDecide(items) {
+		return postJson("/api/dsh-studio/distill/decide", { items });
+	}
 	async distillSource(id) {
 		return request("/api/dsh-studio/distill/source?id=" + encodeURIComponent(id));
 	}
@@ -180,6 +186,12 @@ var Api = class {
 		if (reason) body.reason = reason;
 		return postJson("/api/dsh-studio/optimizer/decide", body);
 	}
+	async optimizerConfig(patch) {
+		return postJson("/api/dsh-studio/optimizer/decide", { decision: "config", patch: patch || {} });
+	}
+	async optimizerBatchDecide(items) {
+		return postJson("/api/dsh-studio/optimizer/decide", { items });
+	}
 	async optimizerOverride(discardId, reason) {
 		return postJson("/api/dsh-studio/optimizer/override", { discardId, reason });
 	}
@@ -194,10 +206,23 @@ var Api = class {
 	async governanceRun(only) {
 		return postJson("/api/dsh-studio/governance/run", Array.isArray(only) ? { only } : {});
 	}
-	async governanceDecide(id, decision, reason) {
+	async governanceDecide(id, decision, reason, extra) {
 		const body = { id, decision };
 		if (reason) body.reason = reason;
+		if (extra && typeof extra === "object") Object.assign(body, extra);
 		return postJson("/api/dsh-studio/governance/decide", body);
+	}
+	async governanceAdvise(ids, opts) {
+		const body = { decision: "advise" };
+		if (Array.isArray(ids) && ids.length > 0) body.ids = ids;
+		if (opts && typeof opts === "object") Object.assign(body, opts);
+		return postJson("/api/dsh-studio/governance/decide", body);
+	}
+	async governanceBatchDecide(items) {
+		return postJson("/api/dsh-studio/governance/decide", { items });
+	}
+	async governanceConfig(patch) {
+		return postJson("/api/dsh-studio/governance/decide", { decision: "config", patch: patch || {} });
 	}
 	async governanceReport(id) {
 		return request("/api/dsh-studio/governance/report?id=" + encodeURIComponent(id));

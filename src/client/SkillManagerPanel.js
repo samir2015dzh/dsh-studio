@@ -373,7 +373,7 @@ function SkillManagerPanel() {
 		return "";
 	};
 	const shortcutAction = (event) => {
-		if (!event || event.altKey) return null;
+		if (!event || event.altKey || busy || view !== "skills") return null;
 		const key = String(event.key ?? "");
 		const meta = event.metaKey === true || event.ctrlKey === true;
 		const target = event.target;
@@ -413,7 +413,7 @@ function SkillManagerPanel() {
 		if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
 		window.addEventListener("keydown", onKey, true);
 		return () => window.removeEventListener("keydown", onKey, true);
-	}, [selected, draft, query]);
+	}, [selected, draft, query, busy, view]);
 	const dirtyRef = React.useRef({ dirty: false, name: "", content: "" });
 	dirtyRef.current = {
 		dirty: isDirty(selected, draft, selected && selected.content),
@@ -827,11 +827,13 @@ function SkillManagerPanel() {
 											"版本历史"
 										)
 									: null,
-								h(
-									"button",
-									{ className: "dshs-btn dshs-btn-sm", title: "打包到 ~/.dsh/dsh-studio/exports/", onClick: () => exportOne(), disabled: busy },
-									"导出"
-								)
+								selected.path
+									? h(
+											"button",
+											{ className: "dshs-btn dshs-btn-sm", title: "打包到 ~/.dsh/dsh-studio/exports/", onClick: () => exportOne(), disabled: busy },
+											"导出"
+										)
+									: null
 							),
 							h(
 								"div",
@@ -852,11 +854,15 @@ function SkillManagerPanel() {
 											disabled: busy,
 											onClose: () => setHistoryOpen(false),
 											onRolledBack: async (verId) => {
+												clearUnsavedDraft(browserStorage(), selected.name);
 												const fresh = await api.get(selected.name).catch(() => null);
 												if (fresh && fresh.skill) {
 													setSelected(fresh.skill);
 													setDraft(fresh.skill.content);
-													clearUnsavedDraft(browserStorage(), selected.name);
+												} else {
+													setSelected(null);
+													setDraft("");
+													setHistoryOpen(false);
 												}
 												setMsg("已回滚到版本 " + verId);
 												refresh();

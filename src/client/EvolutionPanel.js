@@ -26,6 +26,10 @@ function EvolutionPanel({ onSkillsChanged }) {
 	const [overrideId, setOverrideId] = React.useState("");
 	const [overrideWhy, setOverrideWhy] = React.useState("");
 	const [reportView, setReportView] = React.useState(null);
+	const [conflictPage, setConflictPage] = React.useState(0);
+	const [advising, setAdvising] = React.useState(false);
+	const [editingConfId, setEditingConfId] = React.useState(null);
+	const askedAdviceRef = React.useRef(new Set());
 
 	const loadAll = React.useCallback(async () => {
 		setErr("");
@@ -37,7 +41,8 @@ function EvolutionPanel({ onSkillsChanged }) {
 		if (g && !g.__err) setGov(g);
 		if (o && !o.__err) setOpt(o);
 		if (t) setTele(t);
-		if (g && g.__err && o && o.__err) setErr("读取进化与治理状态失败：" + g.__err);
+		const errs = [g && g.__err, o && o.__err].filter(Boolean);
+		if (errs.length > 0) setErr("读取进化与治理状态失败：" + errs.join("；"));
 	}, []);
 
 	React.useEffect(() => {
@@ -64,15 +69,91 @@ function EvolutionPanel({ onSkillsChanged }) {
 	const govConflicts = (gov && gov.conflicts) || [];
 	const govLessons = (gov && gov.lessons) || [];
 	const optProposals = (opt && opt.proposals) || [];
+	const overridableDiscards = (opt && opt.overridableDiscards) || [];
 	const watching = (opt && opt.regression && opt.regression.watching) || [];
 	const regressed = (opt && opt.regression && opt.regression.recent) || [];
 	const week = tele && Array.isArray(tele.weeks) ? tele.weeks[0] : null;
 	const skillTelemetry = (week && week.skills) || [];
 	const totalTriggers = skillTelemetry.reduce((sum, item) => sum + (item.triggers || 0), 0);
+	const CONFLICT_PAGE_SIZE = 8;
+	const maxConfPage = Math.max(0, Math.ceil(govConflicts.length / CONFLICT_PAGE_SIZE) - 1);
+	const safeConfPage = Math.min(conflictPage, maxConfPage);
+	const visibleConflicts = govConflicts.slice(safeConfPage * CONFLICT_PAGE_SIZE, (safeConfPage + 1) * CONFLICT_PAGE_SIZE);
+	const visibleMissingIds = visibleConflicts.filter((c) => !c.advisedByModel && !askedAdviceRef.current.has(c.id)).map((c) => c.id);
 
-	const doGovDecide = (id, decision, requireReason) =>
+	React.useEffect(() => {
+		if (tab !== "governance" || advising || visibleMissingIds.length === 0) return;
+		for (const cid of visibleMissingIds) askedAdviceRef.current.add(cid);
+		let cancelled = false;
+		setAdvising(true);
+		api
+			.governanceAdvise(visibleMissingIds, { limit: CONFLICT_PAGE_SIZE })
+			.then(() => api.governanceStatus())
+			.then((freshGov) => {
+				if (!cancelled && freshGov && !freshGov.__err) setGov(freshGov);
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setAdvising(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [tab, advising, visibleMissingIds.join(",")]);
+
+	const requestPageAdvice = () =>
 		run(async () => {
-			const reason = noteOf(id).trim();
+			const ids = visibleConflicts.map((c) => c.id);
+			if (ids.length === 0) return;
+			setAdvising(true);
+			try {
+				const r = await api.governanceAdvise(ids, { limit: CONFLICT_PAGE_SIZE, force: true });
+				await loadAll();
+				setMsg(r && r.modelUsed ? "已由模型重新拟定本页 " + ids.length + " 条裁决建议" : "已刷新本页裁决建议（当前宿主模型未就绪，已给默认建议）");
+			} finally {
+				setAdvising(false);
+			}
+		});
+
+	const doConflictExecute = (c, customNote) =>
+		run(async () => {
+			const trimmed = typeof customNote === "string" ? customNote.trim() : "";
+			if (trimmed !== "") {
+				await api.governanceDecide(c.id, "rule", trimmed, { harvest: true });
+			} else {
+				await api.governanceDecide(c.id, "accept", undefined, { harvest: true });
+			}
+			setEditingConfId(null);
+			setNoteFor(c.id, "");
+			const adv = c.advice || {};
+			setMsg(trimmed !== "" || adv.decision !== "dismiss" ? "已执行裁决并沉淀为教训来源（" + c.id + "）" : "已按建议忽略误报（" + c.id + "）");
+			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
+		});
+
+	const doConflictSkip = (c) =>
+		run(async () => {
+			await api.governanceDecide(c.id, "dismiss", "所有者选择不执行，忽略该告警");
+			setEditingConfId(null);
+			setNoteFor(c.id, "");
+			setMsg("已跳过并忽略冲突告警（" + c.id + "）");
+			await loadAll();
+		});
+
+	const doAcceptPage = () =>
+		run(async () => {
+			if (visibleConflicts.length === 0) return;
+			const items = visibleConflicts.map((c) => ({ id: c.id, decision: "accept", harvest: true }));
+			const r = await api.governanceBatchDecide(items);
+			setEditingConfId(null);
+			setMsg("已一键执行本页 " + ((r && r.count) || items.length) + " 条模型建议");
+			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
+		});
+
+	const doGovDecide = (id, decision, requireReason, fallbackReason) =>
+		run(async () => {
+			const reason = noteOf(id).trim() || (typeof fallbackReason === "string" ? fallbackReason : "");
 			if (requireReason && reason === "") throw new Error("该操作必须填写裁决或撤回说明。");
 			await api.governanceDecide(id, decision, reason || undefined);
 			setNoteFor(id, "");
@@ -81,12 +162,63 @@ function EvolutionPanel({ onSkillsChanged }) {
 			if (typeof onSkillsChanged === "function") onSkillsChanged();
 		});
 
+	const extractOverridableDiscards = (res) => {
+		const skills = Array.isArray(res && res.skills) ? res.skills : Array.isArray(res && res.report && res.report.skills) ? res.report.skills : [];
+		const out = [];
+		for (const s of skills) {
+			if (!s) continue;
+			if (Array.isArray(s.discards)) {
+				for (const d of s.discards) {
+					if (d && d.id && d.overridable !== false && d.kind !== "redline") out.push({ discardId: d.id, skill: s.skill });
+				}
+			} else if (s.discardId) {
+				out.push({ discardId: s.discardId, skill: s.skill });
+			}
+		}
+		return out;
+	};
+
 	const doGovRun = () =>
 		run(async () => {
 			const r = await api.governanceRun();
 			if (r && r.markdown) setReportView({ title: "治理巡检报告 · " + (r.roundId || "最新"), markdown: r.markdown });
 			setMsg("治理巡检已完成：" + (r.status || "ok"));
 			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
+		});
+
+	const toggleGovAuto = (enabled) =>
+		run(async () => {
+			await api.governanceConfig({ enabled: Boolean(enabled) });
+			setMsg(enabled ? "已开启闲时自动库治理巡检" : "已切换库治理为手动模式");
+			await loadAll();
+		});
+
+	const doApproveAllGovProposals = () =>
+		run(async () => {
+			if (govProposals.length === 0) return;
+			const items = govProposals.map((p) => ({ id: p.id, decision: "approve" }));
+			const r = await api.governanceBatchDecide(items);
+			setMsg("已一键批准并写入全部 " + ((r && r.count) || items.length) + " 份治理提案");
+			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
+		});
+
+	const toggleOptAuto = (patch, tip) =>
+		run(async () => {
+			await api.optimizerConfig(patch);
+			setMsg(tip);
+			await loadAll();
+		});
+
+	const doApproveAllOptProposals = () =>
+		run(async () => {
+			if (optProposals.length === 0) return;
+			const items = optProposals.map((p) => ({ id: p.id, decision: "approve" }));
+			const r = await api.optimizerBatchDecide(items);
+			setMsg("已一键批准并应用全部 " + ((r && r.count) || items.length) + " 份优化提案");
+			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
 		});
 
 	const doOptDecide = (id, decision) =>
@@ -103,8 +235,17 @@ function EvolutionPanel({ onSkillsChanged }) {
 		run(async () => {
 			const target = optSkillInput.trim();
 			const r = await api.optimizerRun(target || undefined);
-			if (r && r.markdown) setReportView({ title: "优化轮次报告 · " + (r.roundId || "最新"), markdown: r.markdown, discards: r.discards });
+			if (r && r.markdown) setReportView({ title: "优化轮次报告 · " + (r.roundId || "最新"), markdown: r.markdown, discards: extractOverridableDiscards(r) });
 			setMsg("优化轮次结束：" + (r.status || "completed"));
+			await loadAll();
+			if (typeof onSkillsChanged === "function") onSkillsChanged();
+		});
+
+	const doQuickOverride = (d) =>
+		run(async () => {
+			const reason = "面板一键确认放行（原原因：" + ((d.reasons || [])[0] || "门限细微差异") + "）";
+			const r = await api.optimizerOverride(d.id, reason);
+			setMsg("已放行并写入技能 " + ((r.override && r.override.skill) || d.skill || d.id));
 			await loadAll();
 			if (typeof onSkillsChanged === "function") onSkillsChanged();
 		});
@@ -112,9 +253,8 @@ function EvolutionPanel({ onSkillsChanged }) {
 	const doOverride = () =>
 		run(async () => {
 			const id = overrideId.trim();
-			const why = overrideWhy.trim();
+			const why = overrideWhy.trim() || "面板确认特批放行";
 			if (!id) throw new Error("请填写未过门候选的丢弃记录 ID（如 disc-…）。");
-			if (!why) throw new Error("点名特批放行必须填写放行理由。");
 			const r = await api.optimizerOverride(id, why);
 			setOverrideId("");
 			setOverrideWhy("");
@@ -135,7 +275,7 @@ function EvolutionPanel({ onSkillsChanged }) {
 			setReportView({
 				title: "优化报告 · " + id,
 				markdown: (r && r.markdown) || JSON.stringify(r, null, 2),
-				discards: r && Array.isArray(r.skills) ? r.skills.filter((s) => s.discardId) : []
+				discards: extractOverridableDiscards(r)
 			});
 		});
 
@@ -214,16 +354,36 @@ function EvolutionPanel({ onSkillsChanged }) {
 					h(
 						"div",
 						{ className: "dshs-status-strip " + (gov && gov.config && gov.config.enabled ? "is-ok" : "") },
-						h("span", { className: "dshs-strip-title" }, "技能库治理 · " + (gov && gov.config && gov.config.enabled ? "闲时自动已开启" : "手动模式（默认关）")),
+						h(
+							"label",
+							{ className: "dshs-toggle", style: { fontSize: "12.5px", fontWeight: 600 } },
+							h("input", {
+								type: "checkbox",
+								className: "dshs-switch",
+								disabled: busy,
+								checked: Boolean(gov && gov.config && gov.config.enabled),
+								onChange: (e) => toggleGovAuto(e.target.checked)
+							}),
+							"闲时自动治理巡检"
+						),
 						gov && gov.config && gov.config.idleWindow
 							? h("span", { className: "dshs-strip-meta" }, "窗口 " + gov.config.idleWindow.start + "–" + gov.config.idleWindow.end + (gov.schedule && gov.schedule.lastRoundId ? " · 上轮 " + gov.schedule.lastRoundId : ""))
 							: null,
 						h("span", { className: "dshs-grow" }),
-						h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: doGovRun }, "运行一轮治理巡检")
+						h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: doGovRun }, "立即跑一轮治理")
 					),
-					h("div", { className: "dshs-row" }, h("b", { style: { fontSize: "12.5px" } }, "待批合并与教训提案"), h("span", { className: "dshs-tag" }, String(govProposals.length))),
+					h(
+						"div",
+						{ className: "dshs-row" },
+						h("b", { style: { fontSize: "12.5px" } }, "待批合并与教训提案"),
+						h("span", { className: "dshs-tag" }, String(govProposals.length)),
+						h("span", { className: "dshs-grow" }),
+						govProposals.length > 1
+							? h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: doApproveAllGovProposals }, "一键全部批准（" + govProposals.length + "）")
+							: null
+					),
 					govProposals.length === 0
-						? h(EmptyState, { icon: "check", title: "当前没有待审批的治理提案", sub: "相似技能合并稿与反思教训补丁通过评估门后会呈现在此处供你拍板。" })
+						? h(EmptyState, { icon: "check", title: "当前没有待审批的治理提案", sub: "相似技能合并稿与反思教训补丁通过评估门后会呈现在此处供你一键执行。" })
 						: null,
 					...govProposals.map((p) =>
 						h(
@@ -244,24 +404,44 @@ function EvolutionPanel({ onSkillsChanged }) {
 							h(
 								"div",
 								{ className: "dshs-row" },
-								h("input", {
-									className: "dshs-input",
-									style: { flex: "1 1 200px", height: "26px" },
-									placeholder: "审批备注（可选，写入版本记录）",
-									value: noteOf(p.id),
-									onChange: (e) => setNoteFor(p.id, e.target.value)
-								}),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doGovDecide(p.id, "approve", false) }, "批准写入"),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost dshs-btn-danger", disabled: busy, onClick: () => doGovDecide(p.id, "reject", false) }, "拒绝")
+								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doGovDecide(p.id, "approve", false) }, "执行（批准写入）"),
+								h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => doGovDecide(p.id, "reject", false) }, "不执行")
 							)
 						)
 					),
-					h("div", { className: "dshs-row", style: { marginTop: "4px" } }, h("b", { style: { fontSize: "12.5px" } }, "指令冲突与重叠告警"), h("span", { className: "dshs-tag" }, String(govConflicts.length))),
+					h(
+						"div",
+						{ className: "dshs-row", style: { marginTop: "4px" } },
+						h("b", { style: { fontSize: "12.5px" } }, "指令冲突与重叠告警"),
+						h("span", { className: "dshs-tag" }, String(govConflicts.length)),
+						advising ? h("span", { className: "dshs-sub" }, "模型正在拟定本页建议…") : null,
+						h("span", { className: "dshs-grow" }),
+						visibleConflicts.length > 0
+							? h(
+									"div",
+									{ className: "dshs-row", style: { gap: "6px" } },
+									h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost", disabled: busy || advising, onClick: requestPageAdvice }, "模型重拟本页"),
+									h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy || advising, onClick: doAcceptPage }, "一键执行本页建议（" + visibleConflicts.length + "）"),
+									govConflicts.length > CONFLICT_PAGE_SIZE
+										? h(
+												"div",
+												{ className: "dshs-row", style: { gap: "4px" } },
+												h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: safeConfPage <= 0, onClick: () => setConflictPage(Math.max(0, safeConfPage - 1)) }, "上一页"),
+												h("span", { className: "dshs-sub dshs-mono" }, String(safeConfPage + 1) + "/" + String(maxConfPage + 1)),
+												h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: safeConfPage >= maxConfPage, onClick: () => setConflictPage(Math.min(maxConfPage, safeConfPage + 1)) }, "下一页")
+											)
+										: null
+								)
+							: null
+					),
 					govConflicts.length === 0
 						? h("div", { className: "dshs-sub", style: { padding: "4px 2px" } }, "未检出待裁决的技能冲突。")
 						: null,
-					...govConflicts.map((c) =>
-						h(
+					...visibleConflicts.map((c) => {
+						const adv = c.advice || { decision: "rule", ruling: (c.suggestion && c.suggestion.note) || "", source: "heuristic" };
+						const isDismissAdv = adv.decision === "dismiss";
+						const isEditing = editingConfId === c.id;
+						return h(
 							"div",
 							{ key: c.id, className: "dshs-draft-card" },
 							h(
@@ -286,22 +466,60 @@ function EvolutionPanel({ onSkillsChanged }) {
 										)
 									)
 								: null,
-							c.suggestion && c.suggestion.note ? h("div", { className: "dshs-meta" }, "建议：" + c.suggestion.note) : null,
 							h(
 								"div",
-								{ className: "dshs-row" },
-								h("input", {
-									className: "dshs-input",
-									style: { flex: "1 1 200px", height: "26px" },
-									placeholder: "裁决口径（点「下达裁决」时必填，将沉淀为教训来源）",
-									value: noteOf(c.id),
-									onChange: (e) => setNoteFor(c.id, e.target.value)
-								}),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doGovDecide(c.id, "rule", true) }, "下达裁决"),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => doGovDecide(c.id, "dismiss", false) }, "标为误报")
-							)
-						)
-					),
+								{ className: "dshs-quote-box", style: { display: "flex", flexDirection: "column", gap: "5px" } },
+								h(
+									"div",
+									{ className: "dshs-row", style: { gap: "6px" } },
+									h(
+										"span",
+										{ className: isDismissAdv ? "dshs-tag is-ok" : "dshs-tag is-accent" },
+										(c.advisedByModel ? "模型建议：" : advising ? "初步建议（模型分析中）：" : "建议：") + (isDismissAdv ? "误报忽略（职责不冲突）" : "下达边界裁决")
+									)
+								),
+								h("div", { style: { fontSize: "12.5px", lineHeight: "1.55" } }, adv.ruling || (c.suggestion && c.suggestion.note) || "按各自适用场景隔离调用。")
+							),
+							isEditing
+								? h(
+										"div",
+										{ className: "dshs-row" },
+										h("input", {
+											className: "dshs-input",
+											style: { flex: "1 1 200px", height: "26px" },
+											placeholder: "微调裁决口径",
+											value: noteOf(c.id),
+											onChange: (e) => setNoteFor(c.id, e.target.value)
+										}),
+										h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doConflictExecute(c, noteOf(c.id)) }, "按此口径执行"),
+										h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost", disabled: busy, onClick: () => setEditingConfId(null) }, "取消")
+									)
+								: h(
+										"div",
+										{ className: "dshs-row" },
+										h(
+											"button",
+											{ type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doConflictExecute(c) },
+											isDismissAdv ? "执行（按误报忽略）" : "执行（采纳裁决）"
+										),
+										h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => doConflictSkip(c) }, "不执行"),
+										h("span", { className: "dshs-grow" }),
+										h(
+											"button",
+											{
+												type: "button",
+												className: "dshs-btn dshs-btn-sm dshs-btn-ghost",
+												disabled: busy,
+												onClick: () => {
+													if (!noteOf(c.id)) setNoteFor(c.id, adv.ruling || "");
+													setEditingConfId(c.id);
+												}
+											},
+											"微调口径"
+										)
+									)
+						);
+					}),
 					govLessons.length > 0
 						? h(
 								"div",
@@ -321,20 +539,13 @@ function EvolutionPanel({ onSkillsChanged }) {
 												h("span", { className: "dshs-tag is-accent" }, "×" + (lsn.count ?? 1)),
 												h("span", { className: "dshs-tag is-muted" }, lsn.status || "active")
 											),
-											lsn.summary ? h("div", { className: "dshs-desc", style: { whiteSpace: "normal" } }, lsn.summary) : null
+											(lsn.text || lsn.summary) ? h("div", { className: "dshs-desc", style: { whiteSpace: "normal" } }, lsn.text || lsn.summary) : null
 										),
 										lsn.status !== "withdrawn"
 											? h(
 													"div",
 													{ className: "dshs-actions" },
-													h("input", {
-														className: "dshs-input",
-														style: { width: "130px", height: "26px" },
-														placeholder: "撤回原因（必填）",
-														value: noteOf(lsn.id),
-														onChange: (e) => setNoteFor(lsn.id, e.target.value)
-													}),
-													h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost dshs-btn-danger", disabled: busy, onClick: () => doGovDecide(lsn.id, "withdraw", true) }, "撤回")
+													h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost dshs-btn-danger", disabled: busy, onClick: () => doGovDecide(lsn.id, "withdraw", true, "所有者在面板撤回") }, "撤回")
 												)
 											: null
 									)
@@ -361,27 +572,52 @@ function EvolutionPanel({ onSkillsChanged }) {
 					h(
 						"div",
 						{ className: "dshs-status-strip " + (opt && opt.config && opt.config.enabled ? "is-ok" : "") },
-						h("span", { className: "dshs-strip-title" }, "Darwin 自动优化回路 · " + (opt && opt.config && opt.config.enabled ? "闲时自动已开启" : "手动模式（默认关）")),
-						opt && opt.config
-							? h(
-									"span",
-									{ className: "dshs-strip-meta" },
-									"评估门 Δ≥" + (opt.config.gate?.minDelta ?? 0) + " · 低风险自动应用：" + (opt.config.autonomy?.autoApplyLowRisk ? "开" : "关")
-								)
-							: null,
+						h(
+							"label",
+							{ className: "dshs-toggle", style: { fontSize: "12.5px", fontWeight: 600 } },
+							h("input", {
+								type: "checkbox",
+								className: "dshs-switch",
+								disabled: busy,
+								checked: Boolean(opt && opt.config && opt.config.enabled),
+								onChange: (e) => toggleOptAuto({ enabled: e.target.checked }, e.target.checked ? "已开启闲时自动优化回路" : "已切换自动优化为手动模式")
+							}),
+							"闲时自动优化"
+						),
+						h(
+							"label",
+							{ className: "dshs-toggle", style: { fontSize: "12px", opacity: 0.88 } },
+							h("input", {
+								type: "checkbox",
+								className: "dshs-switch",
+								disabled: busy,
+								checked: Boolean(!opt || !opt.config || opt.config.autonomy?.autoApplyLowRisk !== false),
+								onChange: (e) => toggleOptAuto({ autoApplyLowRisk: e.target.checked }, e.target.checked ? "低风险润色过门将自动应用并进回归监测" : "全部优化均转为人工提案")
+							}),
+							"低风险过门自动应用"
+						),
 						h("span", { className: "dshs-grow" }),
 						h("input", {
 							className: "dshs-input",
-							style: { width: "160px", height: "26px" },
-							placeholder: "指定技能名（留空按遥测挑）",
+							style: { width: "150px", height: "26px" },
+							placeholder: "指定技能（留空自动挑）",
 							value: optSkillInput,
 							onChange: (e) => setOptSkillInput(e.target.value)
 						}),
-						h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy || Boolean(opt && opt.schedule && opt.schedule.running), onClick: doOptRun }, "手动跑一轮优化")
+						h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy || Boolean(opt && opt.schedule && opt.schedule.running), onClick: doOptRun }, "立即跑一轮优化")
 					),
-					h("div", { className: "dshs-row" }, h("b", { style: { fontSize: "12.5px" } }, "结构性优化待批提案"), h("span", { className: "dshs-tag" }, String(optProposals.length))),
+					h(
+						"div",
+						{ className: "dshs-row" },
+						h("b", { style: { fontSize: "12.5px" } }, "结构性优化待批提案"),
+						h("span", { className: "dshs-tag" }, String(optProposals.length)),
+						h("span", { className: "dshs-grow" }),
+						optProposals.length > 1
+							? h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: doApproveAllOptProposals }, "一键全部批准（" + optProposals.length + "）")
+							: null
+					),
 					optProposals.length === 0
-						? h(EmptyState, { icon: "check", title: "暂无待审批的结构性优化提案", sub: "低风险润色过评估门后自动版本化应用并进入回归监测；结构性调整在此等候你审批。" })
+						? h(EmptyState, { icon: "check", title: "暂无待审批的结构性优化提案", sub: "低风险润色过评估门后自动版本化应用并进入回归监测；结构性调整在此一键拍板。" })
 						: null,
 					...optProposals.map((p) =>
 						h(
@@ -403,15 +639,8 @@ function EvolutionPanel({ onSkillsChanged }) {
 							h(
 								"div",
 								{ className: "dshs-row" },
-								h("input", {
-									className: "dshs-input",
-									style: { flex: "1 1 200px", height: "26px" },
-									placeholder: "审批备注（可选）",
-									value: noteOf(p.id),
-									onChange: (e) => setNoteFor(p.id, e.target.value)
-								}),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doOptDecide(p.id, "approve") }, "批准应用"),
-								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-ghost dshs-btn-danger", disabled: busy, onClick: () => doOptDecide(p.id, "reject") }, "拒绝")
+								h("button", { type: "button", className: "dshs-btn dshs-btn-sm dshs-btn-pri", disabled: busy, onClick: () => doOptDecide(p.id, "approve") }, "执行（批准应用）"),
+								h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => doOptDecide(p.id, "reject") }, "不执行")
 							)
 						)
 					),
@@ -440,17 +669,39 @@ function EvolutionPanel({ onSkillsChanged }) {
 								)
 							)
 						: null,
+					overridableDiscards.length > 0
+						? h(
+								"div",
+								{ className: "dshs-card is-inset" },
+								h(
+									"div",
+									{ className: "dshs-card-h" },
+									h("span", { className: "dshs-label" }, "近期未过评估门但可一键放行的候选（红线项已自动排除）"),
+									h("span", { className: "dshs-tag" }, String(overridableDiscards.length))
+								),
+								...overridableDiscards.map((d) =>
+									h(
+										"div",
+										{ key: d.id, className: "dshs-row", style: { justifyContent: "space-between", fontSize: "12px", gap: "8px" } },
+										h(
+											"div",
+											{ style: { flex: "1 1 auto", minWidth: 0 } },
+											h("b", {}, d.skill),
+											d.before != null || d.score != null ? h("span", { className: "dshs-tag is-muted", style: { marginLeft: "6px" } }, (d.before ?? "—") + " → " + (d.score ?? "—")) : null,
+											h("div", { className: "dshs-sub" }, (d.reasons || []).join("；") || d.id)
+										),
+										h("button", { type: "button", className: "dshs-btn dshs-btn-sm", disabled: busy, onClick: () => doQuickOverride(d) }, "放行应用")
+									)
+								)
+							)
+						: null,
 					h(
-						"div",
-						{ className: "dshs-card is-inset" },
+						"details",
+						{ className: "dshs-fold" },
+						h("summary", {}, "按 ID 手动放行历史候选（高级可选）"),
 						h(
 							"div",
-							{ className: "dshs-card-h" },
-							h("span", { className: "dshs-label" }, "所有者点名放行未过门候选（仅面板开放 · 红线项不可放行）")
-						),
-						h(
-							"div",
-							{ className: "dshs-row" },
+							{ className: "dshs-row", style: { marginTop: "8px" } },
 							h("input", {
 								className: "dshs-input dshs-mono",
 								style: { width: "175px" },
@@ -461,7 +712,7 @@ function EvolutionPanel({ onSkillsChanged }) {
 							h("input", {
 								className: "dshs-input",
 								style: { flex: "1 1 220px" },
-								placeholder: "放行理由（必填，记入版本史与 overrides 账本）",
+								placeholder: "放行备注（留空自动填默认理由）",
 								value: overrideWhy,
 								onChange: (e) => setOverrideWhy(e.target.value)
 							}),

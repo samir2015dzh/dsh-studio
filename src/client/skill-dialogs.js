@@ -82,6 +82,27 @@ function ConflictDiff({ rows }) {
 }
 
 const HISTORY_ACTION_LABELS = {
+	baseline: "外部基线",
+	create: "新建入库",
+	merge: "语义合并",
+	rewrite: "重写更新",
+	edit: "手动编辑",
+	policy: "开关变更",
+	"group-change": "分组调整",
+	delete: "移入回收站",
+	restore: "回收站恢复",
+	recycle: "闲置回收",
+	import: "外部导入",
+	update: "上游更新",
+	rollback: "版本回滚",
+	"studio-restore": "全量包恢复",
+	optimize: "优化自动应用",
+	"optimize-approved": "批准优化提案",
+	"optimize-override": "点名特批放行",
+	"governance-merge": "批准合并提案",
+	"merge-archive": "合并后归档",
+	"lesson-patch": "写入反思教训",
+	"lesson-withdraw": "撤回反思教训",
 	"skill-save": "手动保存",
 	"skill-policy": "开关变更",
 	"skill-import": "外部导入",
@@ -91,12 +112,8 @@ const HISTORY_ACTION_LABELS = {
 	"extract-accept": "提取入库",
 	"extract-merge": "语义合并",
 	"optimize-auto": "优化自动应用",
-	"optimize-approved": "批准优化提案",
-	"optimize-override": "点名特批放行",
 	"optimize-regression-rollback": "退化自动回滚",
-	"governance-merge": "批准合并提案",
-	"governance-lesson": "写入反思教训",
-	rollback: "版本回滚"
+	"governance-lesson": "写入反思教训"
 };
 
 /** 单个技能的版本溯源时间轴与一键回滚抽屉（对接 /api/dsh-studio/history & /history/rollback）。 */

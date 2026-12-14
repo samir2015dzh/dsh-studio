@@ -8,7 +8,7 @@
     },
     {
       "name": "本机 web profile（可选）",
-      "note": "dsh plugin --profile web add github:samir2015dzh/dsh-studio#v<ver>"
+      "note": "dsh plugin --profile web add github:samir2015dzh/dsh-studio#v<ver> —— 重启 dsh web 需先征得用户同意"
     }
   ]
 }

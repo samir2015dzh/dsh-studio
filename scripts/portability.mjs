@@ -622,10 +622,14 @@ const healthPath = options.health !== '' ? options.health : `/api/${id}/probe`
 
 /** 带 Cookie 抓取；index 需要先用 token 换 Cookie（303 → 再抓一次）。 */
 const jar = new Map()
+const cookieHeaders = (extra = {}) =>
+  jar.size === 0 ? extra : { ...extra, cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ') }
+const authedFetch = (url, init = {}) =>
+  fetch(url, { ...init, headers: cookieHeaders(init.headers ?? {}) })
 async function browse(url, depth = 0) {
   const response = await fetch(url, {
     redirect: 'manual',
-    headers: jar.size === 0 ? {} : { cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ') },
+    headers: cookieHeaders(),
   })
   for (const entry of response.headers.getSetCookie?.() ?? []) {
     const [pair] = entry.split(';')
@@ -667,7 +671,7 @@ if (!listening) {
   warn('实例没起来，跳过宿主半验证')
 } else {
   try {
-    const response = await fetch(`${base}${healthPath}`)
+    const response = await authedFetch(`${base}${healthPath}`)
     const text = await response.text()
     if (response.ok) pass('健康路由可用', `${healthPath} → ${response.status} ${text.slice(0, 70)}`)
     else fail('健康路由返回非 2xx', `${healthPath} → ${response.status} ${text.slice(0, 120)}`)
@@ -706,7 +710,7 @@ if (!hasClient) {
     else if (bundleUrl === '') fail('bundle 没进启动清单（面板/入口不会出现）', urls.join(' ｜ ').slice(0, 150))
     else pass('bundle 已被 shell 收进启动清单', `${id}/client.js`)
     if (bundleUrl !== '') {
-      const bundle = await (await fetch(toAbsolute(bundleUrl))).text()
+      const bundle = await (await authedFetch(toAbsolute(bundleUrl))).text()
       if (bundle.includes(id)) pass('bundle 可下载且含插件标记', `${(bundle.length / 1024).toFixed(0)} kB`)
       else fail('bundle 内容里找不到插件 id')
     }
@@ -723,8 +727,8 @@ if (options.restartRoute !== '') {
     warn('实例没起来，跳过')
   } else {
     try {
-      const before = await (await fetch(`${base}${healthPath}`)).json().catch(() => null)
-      const response = await fetch(`${base}${options.restartRoute}`, {
+      const before = await (await authedFetch(`${base}${healthPath}`)).json().catch(() => null)
+      const response = await authedFetch(`${base}${options.restartRoute}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ reason: 'portability check', source: 'portability' }),
@@ -737,7 +741,7 @@ if (options.restartRoute !== '') {
         let newPid = null
         while (Date.now() < limit) {
           try {
-            const live = await (await fetch(`${base}${healthPath}`)).json()
+            const live = await (await authedFetch(`${base}${healthPath}`)).json()
             if (before === null || live.pid !== before.pid) {
               newPid = live.pid
               break
@@ -771,7 +775,7 @@ if (listening && !options.skipStability) {
   let firstError = ''
   while (Date.now() < deadline2) {
     try {
-      const response = await fetch(`${base}${healthPath}`)
+      const response = await authedFetch(`${base}${healthPath}`)
       if (!response.ok) {
         alive = false
         firstError = `健康路由 ${response.status}`

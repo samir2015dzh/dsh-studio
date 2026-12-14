@@ -329,7 +329,7 @@ function SkillManagerPanel() {
 	const DRAFT_RESTORE_STALE = "有一份未保存的草稿，但磁盘上的文件在那之后被改过。恢复后保存会先和磁盘上的新版本比对（出现冲突提示），不会直接覆盖。要恢复吗？";
 	const draftKey = (n) => "dsh-studio.unsaved-draft." + encodeURIComponent(String(n ?? ""));
 	const browserStorage = () => { try { return typeof localStorage !== "undefined" ? localStorage : null; } catch { return null; } };
-	//  · A9：草稿记下基线 mtime（打开时磁盘上的版本），恢复时据此判断磁盘是否在那之后被改过
+	// · A9：草稿记下基线 mtime（打开时磁盘上的版本），恢复时据此判断磁盘是否在那之后被改过
 	const writeUnsavedDraft = (s, n, c, base) => {
 		if (!s || !n || typeof s.setItem !== "function") return false;
 		const data = { name: n, content: String(c ?? ""), savedAt: Date.now() };

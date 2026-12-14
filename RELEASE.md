@@ -222,7 +222,7 @@ node scripts/release.mjs --bump auto --publish --yes
 - [ ] 校验用户装法：`dsh plugin --profile web add <pkg>@<ver>` / `@next` / `@0-1`
 - [ ] 同步聚合平台（见 `Standards/DSH插件发布标准清单.md` 阶段 3）
 - [ ] 回填 Obsidian 项目档案 + 日报；同步滴答清单待办
-- [ ] 本机 profile 升级（可选）：`dsh plugin --profile web add <pkg>@<ver>`，**重启 dsh web 前先确认**
+- [ ] 本机 profile 升级（可选）：`dsh plugin --profile web add <pkg>@<ver>`，**重启 dsh web 需用户同意**
 
 ---
 

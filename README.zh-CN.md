@@ -286,8 +286,6 @@ node scripts/e2e-tombstone.mjs  # 验证墓碑规则
 
 ### 与上游的差异
 
-基于 [zhengjy01/dsh-skill-studio](https://github.com/zhengjy01/dsh-skill-studio)（MIT 许可）二次开发，主要增补如下。
-
 主要多了：模型走 DSH 通道、每轮先判断再入库、语义合并，以及面板里的最近改动和模型选择。
 
 ### 许可

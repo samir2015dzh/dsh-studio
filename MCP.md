@@ -19,10 +19,10 @@ dsh-skill-mcp-manager 的目录化思路：**会话开头只列工具名，连�
 
 ## 八个工具
 
-- `mcp_list` — 档位、连接状态、工具数与截断描述；还带验证状态（`verify`）、试运行（`trial`）、
+- `mcp_list` — 档位、连接状态、工具数与截断描述；起还带验证状态（`verify`）、试运行（`trial`）、
   读写分级计数（`access`）、目录条目（`catalog`）、健康与熔断（`health`），以及内建 MCP 管理的只读镜像（`builtin`）。
 - `mcp_register {name, tier, transport, command|url, args, env, headers, notes, catalog?, toolAccess?, trial?, verify?}` — 新增或修改，
-  **唯一注册入口**（写入即出版本记录 + 遥测 `mcp.registry`）。**先入册、再验证**：试连失败也照样登记
+  **唯一注册入口**（写入即出版本记录 + 遥测 `mcp.registry`）。起**先入册、再验证**：试连失败也照样登记
   （`verify.status = failed` + 失败原因），稍后 `mcp_verify` 重试；`verify: false` 只登记不试连。
   新 server 默认 `trial: true`（试运行：只放握手、工具列表与只读工具）。改已有条目可以只给要改的字段。
 - `mcp_unregister {name, reason?}` — 注销：断连接、移出注册表、出 `registry-remove` 版本记录；凭据原值进本机暂存
@@ -160,7 +160,7 @@ G5 评测：`node scripts/catalog-eval.mjs`（场景集 `lib/catalog-scenarios.j
 `dropThreshold` 才写回退报告 `alerts/<runId>.md`（列出由好变坏的场景）。场景集换了不比较。**只报告**，不改注册表 / 目录条目，不调模型。
 配置 `mcp.catalogEval`：`enabled`（默认 `false`）、`idleWindow`（`02:00–06:00`）、`idleMinutes`（30）、`minIntervalHours`（168）、
 `checkEveryMinutes`（30）、`dropThreshold`（0.05）、`keep`（30）、`scenariosFile`（空 = 随包 `lib/catalog-scenarios.json`）。
-另有文件通道 `~/.dsh-studio/catalog-eval/config.json`（与优化 / 治理 / 蒸馏 / 备份包四处同构：默认值 → 插件配置 → config.json，
+起另有文件通道 `~/.dsh-studio/catalog-eval/config.json`（与优化 / 治理 / 蒸馏 / 备份包四处同构：默认值 → 插件配置 → config.json，
 后者逐字段覆盖，类型不对的值忽略；每次 tick / status 现读，改了不用重启）。`mcp_catalog_eval` 状态文案注明开关与闲时窗口各自生效于哪一层。
 开启示例：`{"enabled": true, "idleWindow": {"start": "19:00", "end": "07:00"}}`（窗口可跨午夜）。
 
@@ -169,7 +169,7 @@ G5 评测：`node scripts/catalog-eval.mjs`（场景集 `lib/catalog-scenarios.j
 **尾巴①**：注册表文件整份消失 / 无法解析时（启动体检或下一次写入前），版本史先落一条 `registry-missing` / `registry-corrupt`
 （损坏只记 sha256 与字节数，不存原文），缺口记录不能当回滚目标。
 
-**损坏保护**（审计 1）：`load()` 区分「不存在」（全新安装，空注册表）与「存在但解析失败」。后者先落 `registry-corrupt` 缺口记录，
+**损坏保护**：`load()` 区分「不存在」（全新安装，空注册表）与「存在但解析失败」。后者先落 `registry-corrupt` 缺口记录，
 再把坏文件改名留档为 `mcp.json.corrupt-<时间>`、写损坏闸 `mcp.json.corrupt-hold.json`、大声记日志；之后所有注册表写入（register / edit /
 unregister / 设置）一律 409 拒绝（`code: MCP_REGISTRY_CORRUPT`），重启后依然闸住。解闸：`skillmgr_rollback`（name=mcp-registry）回到损坏前
 的版本（下一次 load 读到可解析的文件自动解闸），或所有者确认 `POST /api/dsh-studio/mcp/registry-corrupt {confirm:true}` / 面板「确认并重新开始」。

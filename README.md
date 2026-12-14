@@ -285,8 +285,6 @@ node scripts/e2e-tombstone.mjs  # tombstone rule check
 
 ### Differences from upstream
 
-Based on [zhengjy01/dsh-skill-studio](https://github.com/zhengjy01/dsh-skill-studio) (MIT License), with substantial additions.
-
 The main additions are models through the DSH channel, judge-then-save each turn, semantic merge, and the panel's recent-changes list and model picker.
 
 ### License

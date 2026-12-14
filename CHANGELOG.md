@@ -6,6 +6,26 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-14
+
+### 新增 (Added)
+
+- feat(evolution): 进化调度队列——进化类工作（达尔文体检 / 优化 / 蒸馏 / 提取）统一改走后台队列：用户回合在途时只入队回「已排队」，不打断正在进行的用户任务，任务优先；运行中收到新用户回合可合作式让路（`AbortController` + `YieldStop`），断点保留、之后续跑不重头；单轮按时间与调用预算切片，超限自动分片排队；面板新增进化调度队列卡（待办 / 进行中 / 预计量级可见）；不设确认门，优化仍直接生效
+
+### 变更 (Changed)
+
+- change(darwin): 移除体检段在回合内注入的「必须在本轮结束前完成评估」强制要求——写入 `SKILL.md` 只登记待办进进化队列，不再压住用户的小活等审查跑完才交付
+
+
+## [1.3.0] - 2026-12-14
+
+### 兼容性与宿主适配 (DSH 0.3.0-rc.2)
+
+- feat(compat): 适配 DSH 0.3.0（目标 `0.3.0-rc.2`）——6 个 `@deepseek-ai/dsh-*` peer 范围追加 `|| ^0.3.0-rc.1`（上限 `<0.4.0`），`dsh.engines.dsh` 明确为 `>=0.1.5-rc.1 <0.4.0 || ^0.3.0-rc.1`，`react` / `react-dom` peer 放开到 `^18.2.0 || ^19.0.0`（适配 0.3.0 React 19 客户端运行时），开发依赖同步对齐宿主 `@deepseek-ai/cordis@4.2.0` 与 `@deepseek-ai/dsh-*@0.3.0-rc.2`
+- fix(prompt): `system-prompt/assemble` 注入的 `plugin:dsh-studio:remember` 与 `darwin` 段补齐 `order` 与 `interpolate: false`，静态公告段补 `interpolate: false`，符合 0.3.0 `AssembledSection` 增量系统提示契约并避免用户文本里的 `{{…}}` 触发插值报错
+- fix(hooks): `agent/created` 监听兼容 0.3.0 `{ agent, source, signal }` 载荷形态与旧版直接传 `agent`；`evolution-hooks` 与 `darwin` 的写工具拦截/版本记录补解析 0.3.0 默认文件编辑工具 `apply_patch` 的 `input` 补丁头（`*** Add/Update/Delete File:`、`*** Move to:`）
+- fix(portability): `scripts/portability.mjs` 对 `--health` / bundle / `--restart-route` / 稳定性探测携带已换取的会话 Cookie，适配 0.3.0 `dsh-host-webserver` 路由默认 `auth: 'required'`（studio 路由维持默认认证 + loopback 守卫不降级）
+
 ### 新增 (Added)
 
 - feat(evolution): 进化地基——遥测（skill 触发 / 注入、MCP 调用耗时与错误类、目录候选看了没用；按天 JSONL、保留 90 天）与版本溯源（两个技能库 + MCP 注册表每次写入出版本记录，可回滚到任意版本，版本史随快照走）；新工具 `skillmgr_stats` / `skillmgr_history` / `skillmgr_rollback` 与对应面板路由
@@ -51,6 +71,14 @@
 - fix(audit): A1–A4——A1 bundle 级接管的原生状态叠上 profile 层覆盖块（`refreshNativeStates` / 启动对账 / `readRowDisabled` 同口径），已接管的 bundle MCP 不再每次启动报漂移、面板红点不再常亮；A2 `McpStore.load()` 交出副本、`save` 失败作废缓存，写失败不再留下会被下一次写入落盘的「幽灵」改动，`POST /mcp/tools`、注册表瘦身、启动对账的读-改-写走串行链；A3 同名技能合并时评估集按集里记的 key 认主，被并方不再拿保留方那份过门（自己那份不落盘、不覆盖对方冻结的）；A4 WebDAV 推送改用带版本号的文件名、最后才切 `LATEST`（远端留当前 + 上一版，旧名字经 `.part` + MOVE 更新给旧版拉取方），拉取按清单校验快照 id / 包字节数 / 逐条 sha，对不上不落盘
 - fix(audit): A5–A7——A5 HTTP 会话被服务端丢弃（带会话 id 的请求答 404）时，撞上的那一次调用重新握手并重试一次（只认这一种错误，重试仍失败照常报），`verify` 成功后丢掉 slot 上已失效的连接；A6 蒸馏批次与治理轮次收尾写报告失败也放锁（release 进内层 finally），蒸馏批次处理每份草稿前、写回前各重读一次，处理期间被所有者 `decide()` 过的以那次决定为准（本批结果只记进历史）；A7 会话日志 `createdAt` 读不懂时摘要退回文件 mtime、`type` 不是字符串的行跳过，一份坏日志不再让整轮提取失败
 - fix(audit): A8–A10——A8 同一个目录名出现在 3 个以上的根里时，消歧名还撞就带上根的来源标识（再撞追加序号），每一份都按名字找得到，前两份的名字不变；A9 未保存草稿记下基线 mtime，磁盘在那之后被改过时恢复提示说明、保存带草稿自己的基线走 409 冲突比对，不再悄悄盖掉磁盘上的新内容（没记基线的旧草稿同样走比对）；A10 快照白名单的排除类判定（skip 集、凭据文件）按 Windows 规则归一（不分大小写、去尾点与空格），`SYNC.JSON` / `sync.json.` / `MCP.JSON` 这类变体不再绕过 sync.json 闸与凭据合并，含 `:`（备用数据流）的段与归一后成为 `..` 的段一律不收
+
+### 兼容性 (Compatibility)
+
+- DSH：`>=0.1.5-rc.1 <0.4.0 || ^0.3.0-rc.1`（已按 `0.3.0-rc.2` 实测验收）
+- Node：`^22.19.0 || >=24.0.0`（DSH 0.3.0 宿主本身要求 `^24.22.3 || >=26.13.1`）
+- DSH peer：`^0.1.0-rc.6 || ^0.1.1-rc.1 || ^0.1.2-alpha.1 || ^0.1.5-rc.1 || ^0.2.0-rc.2 || ^0.2.2-rc.1 || ^0.3.0-rc.1`
+- Cordis peer：`^4.0.1`（对齐宿主 `4.2.0`）
+- React peer：`^18.2.0 || ^19.0.0`（兼容 0.2.x React 18 与 0.3.0 React 19）
 
 ## [1.2.0] - 2026-11-12
 

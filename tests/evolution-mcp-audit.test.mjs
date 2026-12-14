@@ -328,7 +328,7 @@ test("[8] Darwin：旧结果行不顶替新改动；巡检清单往后推；坏�
 	assert.equal(darwin.resultIsAfter("2026-11-17", now), true, "只有日期：本机当天之内都算");
 	assert.equal(darwin.resultIsAfter("2026-11-16", now), false, "昨天的日期不算");
 	assert.equal(darwin.resultIsAfter("不是时间", now), true, "解析不了按旧行为放行，不卡住");
-	// 带时区标记的串：标记不作数，字面钟点按本机时间理解（所有者裁定 2026-11-17，）
+	// 带时区标记的串：标记不作数，字面钟点按本机时间理解（所有者裁定 2026-11-17）
 	assert.equal(darwin.resultIsAfter(darwin.localStamp(now + 5 * 60_000) + "Z", now), true, "本机钟点 + Z：标记不作数，算新行");
 	assert.equal(darwin.resultIsAfter(darwin.localStamp(now - 6 * 3_600_000) + ":00Z", now), false, "本机钟点 6 小时前 + Z：照样挡");
 	assert.equal(darwin.parseStamp("2026-11-17T10:00:00.123Z"), now, "Z 标记 + 毫秒");

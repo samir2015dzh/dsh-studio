@@ -2,7 +2,7 @@
  * ：四条跟进项。
  *
  *   [1] G5 场景集按真实能力修正：docbase 是电气维修资料库（位号 / 图纸 / 程序包），不是头脑风暴工具；
- *       原 doc-1/2/3 改判为反例，新写的真实用途场景命中
+ *       原 mind-1/2/3 改判为反例，新写的真实用途场景命中
  *   [2] telemetry.js 头注释与实现一致：mcp.unload 不再列从不发出的 breaker，列全实际发出的 cause
  *   [3] mcp_list 文本恒有一行内建 MCP 管理状态（守卫没装 / 关掉 / 有冲突都看得见）
  *   [4] 目录评测巡检：真实注册表 × 场景集 → 归档；同场景集下总命中率掉超过阈值才写回退报告；
@@ -34,7 +34,7 @@ const fixture = JSON.parse(readFileSync(scenarioFile, "utf8"));
 test("[1] 场景集：docbase 按真实能力（电气维修资料库），头脑风暴类改判反例", () => {
 	const ms = fixture.candidates.find((c) => c.name === "docbase");
 	assert.ok(ms.summary.includes("位号") && ms.summary.includes("图纸"), ms.summary);
-	for (const tool of ["tag_search", "page_image", "log_search"]) assert.ok(ms.tools.includes(tool), "docbase 真实工具 " + tool);
+	for (const tool of ["search_tag", "get_page_image", "search_logs"]) assert.ok(ms.tools.includes(tool), "docbase 真实工具 " + tool);
 	for (const fake of ["brainstorm", "mindmap", "six_hats", "idea_rank"]) assert.ok(!ms.tools.includes(fake), "不再有虚构工具 " + fake);
 	const pr = fixture.candidates.find((c) => c.name === "web-research");
 	assert.ok(pr.tools.includes("read_url") && pr.tools.some((t) => t.startsWith("github_")), "web-research 带 read_url 与 github_*");
@@ -43,7 +43,7 @@ test("[1] 场景集：docbase 按真实能力（电气维修资料库），头�
 	assert.ok(!fixture.scenarios.some((s) => s.expect === "docbase" && /头脑风暴|思维导图|点子|灵感/.test(s.query)), "没有「把 docbase 当头脑风暴」的正例");
 	const report = evaluateScenarios(fixture.scenarios, fixture.candidates);
 	const hit = new Map(report.results.map((r) => [r.id, r.hit]));
-	for (const id of ["doc-1", "doc-2", "doc-3", "neg-9", "neg-10", "neg-11", "web-5", "web-6"]) assert.equal(hit.get(id), true, id + " 命中");
+	for (const id of ["mind-1", "mind-2", "mind-3", "neg-9", "neg-10", "neg-11", "prm-5", "prm-6"]) assert.equal(hit.get(id), true, id + " 命中");
 });
 
 test("[2] telemetry.js 头注释：mcp.unload 的 cause 与实现一致（没有 breaker）", () => {
@@ -132,11 +132,11 @@ test("[4b] 归档 → 同场景集比较 → 掉超过阈值写回退报告（�
 	assert.equal(JSON.stringify(broken), frozen, "注册表对象没被改");
 	assert.equal(third.comparison.status, "regressed", JSON.stringify(third.comparison));
 	assert.ok(third.comparison.drop > 0.05);
-	assert.ok(["doc-1", "doc-2", "doc-3"].every((id) => third.comparison.regressed.includes(id)), third.comparison.regressed.join(","));
+	assert.ok(["mind-1", "mind-2", "mind-3"].every((id) => third.comparison.regressed.includes(id)), third.comparison.regressed.join(","));
 	assert.ok(existsSync(third.comparison.alert));
 	const alert = readFileSync(third.comparison.alert, "utf8");
 	assert.match(alert, /由好变坏的场景/);
-	assert.match(alert, /doc-1/);
+	assert.match(alert, /mind-1/);
 	assert.match(alert, /只是报告/);
 	assert.equal(warnings.length, 1);
 	assert.equal(readdirSync(join(dir, "runs")).length, 3);

@@ -158,6 +158,8 @@ node scripts/check-host-deps.mjs   # 与宿主比对，exit 1 = 有不一致
 工具：`mcp_list` / `mcp_register` / `mcp_load` / `mcp_call` / `mcp_takeover` / `mcp_catalog_eval`（目录评测巡检，只报告）。
 配置在 `~/.dsh/dsh-studio/mcp.json`。更细的字段和限制见 [MCP.md](./MCP.md)。
 
+ACP 会话（`dsh --profile acp`）没有 webServer，完整插件起不来。同包里的伴随行 `dsh-studio/mcp-surface` 会在这类 profile 里挂出 `mcp_list` / `mcp_load` / `mcp_call` / `mcp_verify` 和 MCP 目录（注册表只读、按需语义不变），在完整插件能起来的 profile（Desktop / web）里自动让位。给 ACP profile 装一次：`node scripts/acp-profile.mjs --apply`（`--remove` 撤销）。详见 [MCP.md](./MCP.md#acp-会话)。
+
 ### 配置快照
 
 设置页「配置快照」可以把 `~/.dsh` 里该备份的配置打成一份压缩包，随时回到某个时间点。

@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 新增 (Added)
+
+- feat(mcp): ACP 会话可用 studio 注册表——新增伴随插件 `dsh-studio/mcp-surface`（cordis 名 `skill-manager-mcp`，inject 仅 `tools` / `systemPrompt` / `timer`），由 bundle patch 插入；按 loader 已组装条目判定：没有 `dsh-host-webserver` 的 profile（如 `dsh --profile acp`）里挂出 `mcp_list` / `mcp_load` / `mcp_call` / `mcp_verify`、eager 工具与 MCP 目录段，Desktop / web 里自动让位不撞名；按需语义不变（不预热），注册表只读（唯一写入方仍是 Desktop），遥测照记
+- feat(scripts): `scripts/acp-profile.mjs` 检查 / 安装（`--apply`）/ 撤销（`--remove`）ACP profile 里的 dsh-studio：照抄 Desktop 的依赖串与代码目录，profile 层关掉只会 PENDING 的完整插件行，改前备份、撤销逐字节还原；Desktop 完整插件启动时若发现 ACP profile 未装好会在日志里提示一次
+
+### 修复 (Fixed)
+
+- fix(mcp): 往 DSH 0.3.0 新建 profile 的 `cordis.patch.yml`（内容只有一行 `[]`）追加按 id 覆盖块时会写出非法 YAML、宿主启动报 `failed to parse overlay`；`setProfileOverride` 先去掉单独的顶层 `[]` 再追加（接管 / 补回接管同样受益）
+- fix(release): 发布检查认得 bundle patch 里 `name: <包名>/<子路径>` 的插件行，并核对子路径已在 `exports` 声明
+
 ## [1.4.0] - 2026-12-14
 
 ### 新增 (Added)

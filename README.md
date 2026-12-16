@@ -157,6 +157,8 @@ The “MCP servers” page collects MCP servers already in DSH, loads them on de
 Tools: `mcp_list` / `mcp_register` / `mcp_load` / `mcp_call` / `mcp_takeover` / `mcp_catalog_eval` (catalog regression watch, report-only).
 Config lives at `~/.dsh/dsh-studio/mcp.json`. See [MCP.md](./MCP.md) for fields and limits.
 
+ACP sessions (`dsh --profile acp`) have no web server, so the full plugin cannot start there. A companion row (`dsh-studio/mcp-surface`) mounts `mcp_list` / `mcp_load` / `mcp_call` / `mcp_verify` and the MCP catalog in such profiles (registry read-only, on-demand semantics unchanged) and stays idle where the full plugin runs. Install studio into the ACP profile once with `node scripts/acp-profile.mjs --apply` (`--remove` undoes it). See [MCP.md](./MCP.md#acp-会话).
+
 ### Config snapshots
 
 The “Config snapshots” page packs the `~/.dsh` files worth backing up, so you can return to a point in time.

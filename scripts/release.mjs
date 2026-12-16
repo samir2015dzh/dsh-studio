@@ -417,10 +417,20 @@ function checkCompatDeclarations(ctx) {
     const patchPath = join(ctx.root, patchRel);
     if (!existsSync(patchPath)) issues.push(`dsh.bundle.patch 指向的文件不存在：${patchRel}`);
     else {
-      const m = /^name:\s*(.+)$/m.exec(readFileSync(patchPath, 'utf8'));
-      const declared = m?.[1]?.trim().replace(/^['"]|['"]$/g, '');
-      if (declared && declared !== pkg.name) issues.push(`cordis.patch.yml 的 name(${declared}) ≠ package.json name(${pkg.name})`);
-      else if (declared) notes.push(`cordis bundle name 一致：${declared}`);
+      // 插件行都是缩进的 `name: <包名>` 或 `name: <包名>/<子路径>`（MCP 面伴随插件走子路径导出），
+      // 子路径必须在 exports 里声明，否则宿主解析不到这一行
+      const declaredNames = [...readFileSync(patchPath, 'utf8').matchAll(/^\s*name:\s*(.+?)\s*(?:#.*)?$/gm)]
+        .map((m) => m[1].trim().replace(/^['"]|['"]$/g, ''));
+      for (const declared of declaredNames) {
+        if (declared === pkg.name) continue;
+        if (declared.startsWith(`${pkg.name}/`)) {
+          const sub = `./${declared.slice(pkg.name.length + 1)}`;
+          if (pkg.exports?.[sub] === undefined) issues.push(`cordis.patch.yml 的 name(${declared}) 用了子路径，但 package.json exports 里没有 "${sub}"`);
+          continue;
+        }
+        issues.push(`cordis.patch.yml 的 name(${declared}) ≠ package.json name(${pkg.name})`);
+      }
+      if (declaredNames.length > 0 && !issues.some((i) => i.startsWith('cordis.patch.yml 的 name'))) notes.push(`cordis bundle name 一致：${declaredNames.join('、')}`);
     }
   } else {
     issues.push('缺少 `dsh.bundle.patch`');

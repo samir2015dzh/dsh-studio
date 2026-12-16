@@ -29,3 +29,11 @@
           enabled: false        # 闲时批量过门默认关（草稿照常排队；手动 skillmgr_distill_run 不受影响；评估门没有开关）
         studioBackup:           # studio 级备份包；其余字段见 lib/studio-backup-config.js
           enabled: false        # 闲时自动打包默认关（手动 skillmgr_studio_backup {action:"export"} 不受影响；恢复永远手动）
+    # MCP 面伴随插件。没有 webServer 的 profile（如 `dsh --profile acp` 会话）里
+    # 完整插件永远 PENDING，由这一行挂 mcp_list / mcp_load / mcp_call / mcp_verify + 目录段（注册表只读）。
+    # 组装了 dsh-host-webserver 的 profile（Desktop / web）里它自动让位、什么都不挂。见 MCP.md「ACP 会话」。
+    - id: skill-manager-mcp
+      name: dsh-studio/mcp-surface
+      config:
+        mode: auto              # auto 按 profile 组成判定；on 强制挂；off 不挂
+        announceToAgent: true   # 系统提示里给 MCP 目录段与一句用法

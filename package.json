@@ -7,6 +7,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./mcp-surface": "./lib/mcp-surface.js",
     "./package.json": "./package.json"
   },
   "dsh": {

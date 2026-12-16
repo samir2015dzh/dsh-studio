@@ -223,10 +223,56 @@ skill 列表刷新不会带着 MCP 面板重建）。布局照 MCP-cell：统计
 | POST | `/api/dsh-studio/mcp/reload` | 断开重连 |
 | POST | `/api/dsh-studio/mcp/settings` | 改空闲阈值 / 描述截断长度 |
 
+## ACP 会话
+
+ACP 会话（例如由外部调度器派发的 DSH 会话）是 `dsh --profile acp`：只组装 `dsh-base` + `dsh-acp-app`，**没有 `dsh-host-webserver`**。
+完整插件（`skill-manager`）的 inject 里有 `webServer`，在这种 profile 里永远 PENDING，所以注册表里的 MCP 一个都够不着。
+
+做法：同一个包里多一行插件 **MCP 面**（`skill-manager-mcp`，`name: dsh-studio/mcp-surface`），由 bundle patch 插进
+每个装了 studio 的 profile，inject 只要 `tools` / `systemPrompt` / `timer`。它在 apply 时看 loader **已组装的条目**
+（确定性的，不靠「此刻有没有 webServer 服务」——webServer 是异步起的，Desktop 上那样探会误判）：
+
+| profile 里 | MCP 面 |
+|---|---|
+| 有启用的 `dsh-host-webserver` 行 **且** 完整 studio 行启用（Desktop / web） | 让位，什么都不挂（与完整插件不撞名，Desktop 行为不变） |
+| 没有 webServer（ACP），或完整 studio 行被关 | 挂出来 |
+| 看不到 loader（拿不准） | 不挂；`mode: on` 可强制 |
+
+挂出来的只有「用」的那一半：
+
+- 工具：`mcp_list` / `mcp_load` / `mcp_call` / `mcp_verify`；eager 档照常注册 `mcp__<server>__<tool>`。
+- 系统提示：同一份 MCP 目录段（是什么 / 何时用 / 何时别用 / 读写 / 验证状态）+ 一句用法说明。
+- 按需语义不变：on-demand 只在被调用时才连，**不做启动预热**，空闲回收与只 ping 已连接 server 的健康检查照旧。
+- **注册表只读**：唯一写入方仍是 Desktop 里的完整插件（登记、改档、接管、面板都在那边）。ACP 进程观察到的新清单、
+  握手结论只在本进程内存里用，不回写 `mcp.json`，免得两个进程交错读-改-写。
+- 遥测照记（`mcp.load` / `mcp.call` / `mcp.verify`，按日 append），ACP 会话里的真实使用算进统计。
+- 不挂：登记 / 注销 / 接管 / 更新检查、HTTP 面、启动对账（不写任何 `cordis.patch.yml`）、技能与进化全家的定时器。
+
+### 装进 ACP profile
+
+ACP profile 默认不带 studio，要像 Desktop 那样装一次（之后**新派**的 ACP 会话生效，已在跑的不变）：
+
+```bash
+node scripts/acp-profile.mjs            # 只检查，不写文件；未就绪退出码 1
+node scripts/acp-profile.mjs --apply    # 安装
+node scripts/acp-profile.mjs --remove   # 撤销
+```
+
+`--apply` 照抄 Desktop profile 的装法，只做四件事（改前把文件备份成 `<文件>.dsh-studio-bak-<时间>`）：
+`package.json` 的 `dependencies` 加 `dsh-studio`（依赖串与 Desktop 相同）、`dsh.profile.bundles` 末尾追加 `dsh-studio`、
+`node_modules/dsh-studio` 建链接（Windows 用 junction）指向 Desktop 用的同一份代码、profile 的 `cordis.patch.yml`
+末尾加一个带标记注释的覆盖块把完整插件那一行关掉（否则每次启动 stderr 多一条 `pending (waiting for service: webServer)`）。
+不跑 pnpm，不碰 Desktop profile。`--remove` 只撤这四处（链接只删链接本身），`cordis.patch.yml` 逐字节还原。
+`--profile <name>` 可指向用 acp 模板自建的 profile；`--source <dir>` / `--dependency <spec>` 覆盖默认取值。
+
+profile 还没初始化（第一次用 ACP 之前）时先跑一次 `dsh --profile acp --dump-config`。Desktop 里的完整插件启动时若发现
+本机有 ACP profile 却没装好，会在日志里提示一次上面的命令（只读，不改 ACP profile）。
+
 ## 已知限制
 
 - 只桥接 tools，不桥接 resources / prompts / sampling。
 - 单例连接（不是按会话隔离）：桌面版单用户，换来的复杂度不值得；要隔离请装 dsh-skill-mcp-manager。
+  ACP 会话是各自的进程，每个进程各有一份按需连接（同一台 stdio server 在 Desktop 与 ACP 会话里各起一个子进程）。
 - 无 OAuth 2.0：streamable-http 只支持静态 headers。需要 OAuth 的服务器请继续用原生 mcp-client 条目。
 - 重连是「用到时重连」，没有指数退避；连不上会直接把错误抛给调用方。
 - 启动时的自动导入扫三层 patch：`DSH_HOME/cordis.patch.yml`（全局层）、profile 的

@@ -1,9 +1,9 @@
 /**
- * ：DSH 0.3.0（目标 0.3.0-rc.2）适配回归测试。
+ * ：DSH 0.3.0（目标 0.3.0-rc.2）与 0.4.0-rc.1 适配回归测试。
  *
  * 覆盖：
- *   1. package.json 兼容声明：@deepseek-ai/dsh-* 覆盖 0.3.0-rc.1/rc.2 且上限 <0.4.0，
- *      @deepseek-ai/cordis 覆盖 4.2.0，react/react-dom 覆盖 18 与 19.3.1，dsh.engines.dsh 写明上限；
+ *   1. package.json 兼容声明：@deepseek-ai/dsh-* 覆盖 0.3.0-rc.1/rc.2 与 0.4.0-rc.1 且上限 <0.5.0，
+ *      @deepseek-ai/cordis 覆盖 4.2.0/4.3.0，react/react-dom 覆盖 18 与 19.3.1，dsh.engines.dsh 写明上限；
  *   2. system-prompt/assemble 注入段（remember / darwin / plugin:dsh-studio）带数字 order 与
  *      interpolate: false，能直接过真 @deepseek-ai/dsh-system-prompt@0.3.0-rc.2 的 renderPrompt()
  *      （即使正文带 `{{ … }}` 也不会抛变量插值错误）；
@@ -30,7 +30,9 @@ test("[#20-1] package.json 兼容声明覆盖 DSH 0.3.0-rc.2 / Cordis 4.2.0 / Re
 	const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 	assert.notEqual(pkg.version, "1.2.0", "studio 版本号已随 0.3.0 适配升级");
 	assert.equal(satisfies("0.3.0-rc.2", pkg.dsh.engines.dsh), true);
-	assert.equal(satisfies("0.4.0", pkg.dsh.engines.dsh), false, "dsh.engines.dsh 写明 0.4.0 上限");
+	assert.equal(satisfies("0.4.0-rc.1", pkg.dsh.engines.dsh), true, "dsh.engines.dsh 覆盖 0.4.0-rc.1");
+	assert.equal(satisfies("0.4.0", pkg.dsh.engines.dsh), true, "dsh.engines.dsh 覆盖 0.4.0 正式版");
+	assert.equal(satisfies("0.5.0", pkg.dsh.engines.dsh), false, "dsh.engines.dsh 写明 0.5.0 上限");
 
 	const dshPeers = Object.entries(pkg.peerDependencies).filter(([n]) => n.startsWith("@deepseek-ai/dsh-"));
 	assert.equal(dshPeers.length, 6);
@@ -39,12 +41,15 @@ test("[#20-1] package.json 兼容声明覆盖 DSH 0.3.0-rc.2 / Cordis 4.2.0 / Re
 		assert.equal(satisfies("0.3.0-rc.2", range), true, `${name} 应覆盖 0.3.0-rc.2`);
 		assert.equal(satisfies("0.3.0", range), true, `${name} 应覆盖 0.3.0 正式版`);
 		assert.equal(satisfies("0.2.2-rc.5", range), true, `${name} 应保留 0.2.2 兼容`);
-		assert.equal(satisfies("0.4.0", range), false, `${name} 上限不应放行 0.4.0`);
-		assert.equal(pkg.devDependencies[name], "0.3.0-rc.4", `${name} 开发依赖对齐 0.3.0-rc.4`);
+		assert.equal(satisfies("0.4.0-rc.1", range), true, `${name} 应覆盖 0.4.0-rc.1`);
+		assert.equal(satisfies("0.4.0", range), true, `${name} 应覆盖 0.4.0 正式版`);
+		assert.equal(satisfies("0.5.0", range), false, `${name} 上限不应放行 0.5.0`);
+		assert.equal(pkg.devDependencies[name], "0.4.0-rc.1", `${name} 开发依赖对齐 0.4.0-rc.1`);
 	}
 	assert.equal(satisfies("4.2.0", pkg.peerDependencies["@deepseek-ai/cordis"]), true);
+	assert.equal(satisfies("4.3.0", pkg.peerDependencies["@deepseek-ai/cordis"]), true);
 	assert.equal(satisfies("5.0.0", pkg.peerDependencies["@deepseek-ai/cordis"]), false);
-	assert.equal(pkg.devDependencies["@deepseek-ai/cordis"], "4.2.1");
+	assert.equal(pkg.devDependencies["@deepseek-ai/cordis"], "4.3.0");
 
 	for (const r of ["react", "react-dom"]) {
 		assert.equal(satisfies("18.3.1", pkg.peerDependencies[r]), true, `${r} 保留 React 18 兼容`);

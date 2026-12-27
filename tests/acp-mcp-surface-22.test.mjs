@@ -126,7 +126,7 @@ test("[1] 判定：按 profile 组装的条目决定挂不挂", () => {
 	assert.equal(surface.decideSurface(fakeCtx(null).ctx, { mode: "on" }).mount, true, "mode=on 强制挂");
 	assert.equal(surface.decideSurface(fakeCtx(ACP_ENTRIES).ctx, { mode: "off" }).mount, false, "mode=off 不挂");
 	assert.equal(surface.decideSurface(fakeCtx(ACP_ENTRIES).ctx, { enabled: false }).mount, false, "enabled=false 不挂");
-	assert.deepEqual(surface.inject, ["tools", "systemPrompt", "timer"], "伴随插件不依赖 webServer / llm / skills");
+	assert.deepEqual(surface.inject, ["tools", "systemPrompt"], "伴随插件不依赖 webServer / llm / skills / timer");
 	assert.notEqual(surface.name, "skill-manager", "cordis 名与完整插件区分");
 });
 

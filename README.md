@@ -79,6 +79,8 @@ Install dependencies only inside this repo. You can run `npm run guard:install` 
 
 > Other agent skill roots (such as `~/.claude` or `~/.cursor`) are **not scanned by default**. Set `DSH_STUDIO_SCAN_ALL_AGENTS=1` to include them, or set `DSH_CLAUDE_HOME` / `DSH_CURSOR_HOME` and similar for a single source.
 
+Paths written as `~/.dsh/…` in this document follow `DSH_HOME`: when it is set, read them as `$DSH_HOME/…`. `~/.dsh-studio/…` is a separate directory and does not.
+
 The config file is `~/.dsh/dsh-studio/extractor.json` (mode 0600). These are the factory defaults:
 
 ```json

@@ -13,8 +13,8 @@
  * 退出码：等价 0，不等价 1，用法 / 读取错误 2。
  */
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { dshHome } from "../lib/dsh-home.js";
 import { compareMigration, migrateRegistry } from "../lib/mcp-migrate.js";
 import { SENSITIVE_KEY, maskSecret } from "../lib/redact.js";
 
@@ -56,7 +56,7 @@ async function load() {
 		if (beforeFile === undefined || afterFile === undefined) throw new Error("--before 与 --after 要成对给");
 		return { before: readJson(beforeFile), after: readJson(afterFile), label: `${beforeFile} → ${afterFile}` };
 	}
-	const file = argv.find((a) => !a.startsWith("--")) ?? resolve(homedir(), ".dsh", "dsh-studio", "mcp.json");
+	const file = argv.find((a) => !a.startsWith("--")) ?? resolve(dshHome(), "dsh-studio", "mcp.json");
 	const before = readJson(file);
 	const after = migrateRegistry(before);
 	if (after === null) throw new Error(`${file} 已经是 schema v${before.version}，不需要迁移；看迁移那一刻的对照用 --history`);

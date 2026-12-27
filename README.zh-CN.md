@@ -79,6 +79,8 @@ New-Item -ItemType Junction `
 
 > 其它 Agent 的技能目录（如 `~/.claude`、`~/.cursor`）**默认不扫描**。需要时请设置 `DSH_STUDIO_SCAN_ALL_AGENTS=1`，或为单个来源设置 `DSH_CLAUDE_HOME` / `DSH_CURSOR_HOME` 等。
 
+本文里写作 `~/.dsh/…` 的路径都跟随 `DSH_HOME`：设了就读作 `$DSH_HOME/…`。`~/.dsh-studio/…` 是另一个目录，不跟随。
+
 配置文件在 `~/.dsh/dsh-studio/extractor.json`（权限 0600）。下面是出厂默认值：
 
 ```json

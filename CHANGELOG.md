@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 变更 (Changed)
+
+- change(paths): 插件读写 `~/.dsh` 的路径统一认 `DSH_HOME`（新增 `lib/dsh-home.js`，口径与宿主一致：空白当没设、`~` 展开）。没设 `DSH_HOME` 的机器路径不变；**设了 `DSH_HOME` 且旧数据还在 `~/.dsh/dsh-studio` 的，升级后插件改读 `$DSH_HOME/dsh-studio`，不会自动搬**，请先停 DSH 再手动复制（尤其 `mcp.json`，否则已被接管的 MCP 会显示为停用）。`~/.dsh-studio` 不受影响
+- fix(remember): 「记住」提示让模型编辑的 `AGENTS.md` 跟随 `DSH_HOME`；没搬过家时文案不变
+
 ## [1.5.2] - 2026-12-27
 
 ### 修复 (Fixed)

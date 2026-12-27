@@ -9,11 +9,11 @@
  * 评测器是词面代理（lib/catalog-select.js），衡量「目录条目写得够不够区分」，不是模型准确率。
  */
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { evaluateScenarios } from "../lib/catalog-select.js";
 import { registryCandidates } from "../lib/catalog-watch.js";
+import { dshHome } from "../lib/dsh-home.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -29,7 +29,7 @@ let candidates = fixture.candidates;
 let source = scenarioFile;
 if (argv.includes("--registry")) {
 	const next = argv[argv.indexOf("--registry") + 1];
-	const file = next !== undefined && !next.startsWith("--") ? next : resolve(homedir(), ".dsh", "dsh-studio", "mcp.json");
+	const file = next !== undefined && !next.startsWith("--") ? next : resolve(dshHome(), "dsh-studio", "mcp.json");
 	const registry = readJson(file);
 	candidates = registryCandidates(registry.servers);
 	source = `${file}（真实注册表的目录条目）× ${scenarioFile}`;

@@ -44,12 +44,10 @@ test("[#20-1] package.json 兼容声明覆盖 DSH 0.3.0-rc.2 / Cordis 4.2.0 / Re
 		assert.equal(satisfies("0.4.0-rc.1", range), true, `${name} 应覆盖 0.4.0-rc.1`);
 		assert.equal(satisfies("0.4.0", range), true, `${name} 应覆盖 0.4.0 正式版`);
 		assert.equal(satisfies("0.5.0", range), false, `${name} 上限不应放行 0.5.0`);
-		assert.equal(pkg.devDependencies[name], "0.4.0-rc.1", `${name} 开发依赖对齐 0.4.0-rc.1`);
 	}
 	assert.equal(satisfies("4.2.0", pkg.peerDependencies["@deepseek-ai/cordis"]), true);
 	assert.equal(satisfies("4.3.0", pkg.peerDependencies["@deepseek-ai/cordis"]), true);
 	assert.equal(satisfies("5.0.0", pkg.peerDependencies["@deepseek-ai/cordis"]), false);
-	assert.equal(pkg.devDependencies["@deepseek-ai/cordis"], "4.3.0");
 
 	for (const r of ["react", "react-dom"]) {
 		assert.equal(satisfies("18.3.1", pkg.peerDependencies[r]), true, `${r} 保留 React 18 兼容`);

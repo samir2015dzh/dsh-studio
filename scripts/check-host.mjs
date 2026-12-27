@@ -8,7 +8,7 @@
  * 步骤：
  *   1. 定位本机宿主与 dsh CLI（DSH_APP / DSH_BIN 可覆盖，见 scripts/lib/dsh-host.mjs）
  *   2. peer 范围覆盖：peerDependencies 里的 @deepseek-ai/* 范围必须包含宿主当前版本
- *      （预发布版本按 npm 规则只匹配同号段，新 rc 不追加范围会让 pnpm frozen-lockfile 失败）
+ *      （按宿主自己的口径判：预发布版按大小比，^0.4.0-rc.1 覆盖整个 0.4.x；跨到下一个 minor 才需要追加范围）
  *   3. 开发依赖对齐：scripts/check-host-deps.mjs（本地 node_modules 与宿主同版本）
  *   4. 完整可移植性验证：scripts/portability.mjs，用找到的 dsh CLI 真装真起
  *
@@ -69,13 +69,13 @@ for (const [name, range] of Object.entries(pkg.peerDependencies ?? {})) {
   if (!name.startsWith('@deepseek-ai/')) continue
   const hv = hostPackageVersion(app, name.slice('@deepseek-ai/'.length))
   if (hv === null) continue
-  if (satisfies(hv, range)) console.log(`  ✓ ${name} ${hv}`)
+  if (satisfies(hv, range, { includePrerelease: true })) console.log(`  ✓ ${name} ${hv}`)
   else uncovered.push({ name, hv })
 }
 if (uncovered.length > 0) {
   failed++
   for (const { name, hv } of uncovered) console.log(`  ✗ ${name} 宿主 ${hv} 不在 peer 范围内`)
-  console.log(`  修法：在 package.json 的 peerDependencies 里给这些包追加 \`|| ^${uncovered[0].hv}\`，再用 pnpm 10 重新生成 lockfile。`)
+  console.log(`  修法：在 package.json 的 peerDependencies 里给这些包追加 \`|| ^${uncovered[0].hv}\`，再用 pnpm 重新生成 lockfile。`)
 }
 
 const runNode = (args) => spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' }).status ?? 1

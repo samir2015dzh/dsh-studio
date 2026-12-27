@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 修复 (Fixed)
+
+- fix(compat): 兼容判断覆盖整个 DSH 0.4.x——`check:host` 改按宿主自己的口径（预发布版按大小比）判 peer 范围，宿主升到 0.4.1-rc.1 这类后续版本不再误报；`dsh.engines.dsh` 上限写成 `<0.5.0-0`，不再把 0.5.0 的预发布版算进来
+- test(compat): 新增 `tests/dsh-040-compat.test.mjs`，用真 cordis 验证定时器兼容层（`std:timer` / `timer` / 无服务），兼容测试不再写死开发依赖的 rc 号
+- docs(mcp): MCP 面的 inject 说明同步为 `tools` / `systemPrompt`
+
 ## [1.5.1] - 2026-12-27
 
 ### 修复 (Fixed)

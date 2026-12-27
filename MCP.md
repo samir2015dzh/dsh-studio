@@ -229,7 +229,7 @@ ACP 会话（例如由外部调度器派发的 DSH 会话）是 `dsh --profile a
 完整插件（`skill-manager`）的 inject 里有 `webServer`，在这种 profile 里永远 PENDING，所以注册表里的 MCP 一个都够不着。
 
 做法：同一个包里多一行插件 **MCP 面**（`skill-manager-mcp`，`name: dsh-studio/mcp-surface`），由 bundle patch 插进
-每个装了 studio 的 profile，inject 只要 `tools` / `systemPrompt` / `timer`。它在 apply 时看 loader **已组装的条目**
+每个装了 studio 的 profile，inject 只要 `tools` / `systemPrompt`（定时器走 `lib/timer-compat.js`，不依赖宿主的 timer 服务名）。它在 apply 时看 loader **已组装的条目**
 （确定性的，不靠「此刻有没有 webServer 服务」——webServer 是异步起的，Desktop 上那样探会误判）：
 
 | profile 里 | MCP 面 |

@@ -3,8 +3,11 @@
  *
  * 支持：`a || b`、`^x.y.z[-pre]`、`~x.y.z[-pre]`、精确版本、`>= > <= <` 及空格连接的交集。
  * 预发布规则与 npm semver 一致：带预发布号的版本，只有当范围里某个比较符的
- * [major, minor, patch] 与它完全相同且也带预发布号时才可能匹配。正因如此，
- * 每出一个新 rc（如 0.2.3-rc.1）都必须在 peer 范围里显式追加一段——这正是本检查要拦的。
+ * [major, minor, patch] 与它完全相同且也带预发布号时才可能匹配。
+ *
+ * DSH 宿主判插件兼容时用的是另一套口径（dsh-app-boot 的 plugin-compatibility.ts，
+ * `semver.satisfies(…, { includePrerelease: true })`）：预发布版按大小直接比，
+ * `^0.4.0-rc.1` 覆盖整个 0.4.x，包括 0.4.1-rc.1。传 `{ includePrerelease: true }` 即按宿主口径判。
  */
 
 const VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
@@ -67,8 +70,9 @@ function test(op, v, c) {
 /**
  * @param {string} version
  * @param {string} range
+ * @param {{ includePrerelease?: boolean }} [options] includePrerelease：按 DSH 宿主口径判（见文件头）
  */
-export function satisfies(version, range) {
+export function satisfies(version, range, { includePrerelease = false } = {}) {
   const v = parseVersion(version)
   if (v === null) return false
   return String(range)
@@ -83,7 +87,7 @@ export function satisfies(version, range) {
         comparators.push(...items)
       }
       if (!comparators.every(([op, c]) => test(op, v, c))) return false
-      if (v.pre.length === 0) return true
+      if (includePrerelease || v.pre.length === 0) return true
       // 预发布版本：必须有同一 [major,minor,patch] 且带预发布号的比较符（npm semver 规则）
       return comparators.some(([, c]) => c.pre.length > 0 && sameTuple(c, v))
     })

@@ -31,6 +31,17 @@ test("正式版按 caret 匹配，跨 minor 不匹配", () => {
 	assert.equal(satisfies("5.0.0", "^4.0.1"), false);
 });
 
+test("includePrerelease：按 DSH 宿主口径，caret 覆盖整个 minor 的预发布版，跨 minor 仍不匹配", () => {
+	const host = (version, range) => satisfies(version, range, { includePrerelease: true });
+	assert.equal(host("0.4.0-rc.1", "^0.4.0-rc.1"), true);
+	assert.equal(host("0.4.1-rc.1", "^0.4.0-rc.1"), true);
+	assert.equal(host("0.4.9", "^0.4.0-rc.1"), true);
+	assert.equal(host("0.4.0-alpha.3", "^0.4.0-rc.1"), false, "早于下限的预发布版不算");
+	assert.equal(host("0.5.0-rc.1", "^0.4.0-rc.1"), false);
+	assert.equal(host("0.5.0-rc.1", ">=0.1.5-rc.1 <0.5.0"), true, "上限写 <0.5.0 会放进 0.5.0 的 rc");
+	assert.equal(host("0.5.0-rc.1", ">=0.1.5-rc.1 <0.5.0-0"), false);
+});
+
 test("其他写法", () => {
 	assert.equal(satisfies("1.2.3", "1.2.3"), true);
 	assert.equal(satisfies("1.2.4", "~1.2.3"), true);

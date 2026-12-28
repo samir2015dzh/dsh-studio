@@ -50,7 +50,7 @@ const { splitSourceUrl } = await import(modUrl("lib/paths.js"));
 
 // ---- 3. 子目录导入 + 幂等（伪 HOME，本地 tarball，不联网）
 const run = spawnSync(process.execPath, [path.join(here, "fixtures", "import-lock-home.mjs")], {
-	env: { ...process.env, USERPROFILE: home, HOME: home },
+	env: { ...process.env, USERPROFILE: home, HOME: home, DSH_HOME: path.join(home, ".dsh") },
 	encoding: "utf8",
 });
 if (run.status !== 0) {
@@ -81,7 +81,7 @@ rmSync(home, { recursive: true, force: true });
 // ---- 4. M-3：codeload 下载的网络类重试（替身 fetch，伪 HOME）
 const retryHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-retry-"));
 const retryRun = spawnSync(process.execPath, [path.join(here, "fixtures", "import-retry-home.mjs")], {
-	env: { ...process.env, USERPROFILE: retryHome, HOME: retryHome },
+	env: { ...process.env, USERPROFILE: retryHome, HOME: retryHome, DSH_HOME: path.join(retryHome, ".dsh") },
 	encoding: "utf8"
 });
 if (retryRun.status !== 0) {
@@ -101,7 +101,7 @@ rmSync(retryHome, { recursive: true, force: true });
 // ---- 5. N-02：导入时 lock 补记来源 ref 的 commit（本地 bare 仓库当上游，insteadOf 重写，离线）
 const commitHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-commit-"));
 const commitRun = spawnSync(process.execPath, [path.join(here, "fixtures", "import-commit-home.mjs")], {
-	env: { ...process.env, USERPROFILE: commitHome, HOME: commitHome },
+	env: { ...process.env, USERPROFILE: commitHome, HOME: commitHome, DSH_HOME: path.join(commitHome, ".dsh") },
 	encoding: "utf8"
 });
 if (commitRun.status !== 0) {

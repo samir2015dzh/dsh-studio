@@ -19,7 +19,7 @@ const ok = (cond, msg) => {
 };
 
 const run = spawnSync(process.execPath, [path.join(here, "fixtures", "update-check-home.mjs")], {
-	env: { ...process.env, USERPROFILE: home, HOME: home },
+	env: { ...process.env, USERPROFILE: home, HOME: home, DSH_HOME: path.join(home, ".dsh") },
 	encoding: "utf8",
 });
 if (run.status !== 0) {
@@ -69,7 +69,7 @@ rmSync(home, { recursive: true, force: true });
 // ---- M-1 每轮联网上限：4 个不同上游只发 3 次 ls-remote，第 4 个静默；缓存命中不计次
 const budgetHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-budget-"));
 const budgetRun = spawnSync(process.execPath, [path.join(here, "fixtures", "upstream-budget-home.mjs")], {
-	env: { ...process.env, USERPROFILE: budgetHome, HOME: budgetHome },
+	env: { ...process.env, USERPROFILE: budgetHome, HOME: budgetHome, DSH_HOME: path.join(budgetHome, ".dsh") },
 	encoding: "utf8",
 });
 if (budgetRun.status !== 0) {
@@ -89,7 +89,7 @@ rmSync(budgetHome, { recursive: true, force: true });
 // ---- N-10：update_check 接 upstreamTtlMs 缓存（与 darwin 同口径）
 const ttlHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-ttl-"));
 const ttlRun = spawnSync(process.execPath, [path.join(here, "fixtures", "update-check-ttl-home.mjs")], {
-	env: { ...process.env, USERPROFILE: ttlHome, HOME: ttlHome },
+	env: { ...process.env, USERPROFILE: ttlHome, HOME: ttlHome, DSH_HOME: path.join(ttlHome, ".dsh") },
 	encoding: "utf8",
 });
 if (ttlRun.status !== 0) {
@@ -117,7 +117,7 @@ rmSync(ttlHome, { recursive: true, force: true });
 // ---- N-01：skillmgr_update_apply 的七个场景 + 备份不变式（lib 层真跑，离线）
 const applyHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-apply-"));
 const applyRun = spawnSync(process.execPath, [path.join(here, "fixtures", "update-apply-home.mjs")], {
-	env: { ...process.env, USERPROFILE: applyHome, HOME: applyHome },
+	env: { ...process.env, USERPROFILE: applyHome, HOME: applyHome, DSH_HOME: path.join(applyHome, ".dsh") },
 	encoding: "utf8",
 	timeout: 120000
 });

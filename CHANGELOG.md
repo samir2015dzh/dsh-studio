@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复 (Fixed)
+
+- test(isolation): 机器上设了 `DSH_HOME` 时，`boot` / `quality` / `skillsrc` / `pull` / `upstream` 测试不再读写真实数据目录——伪造 `HOME` 的同时伪造 `DSH_HOME`，并加一条检查防止新测试再漏
+
 ## [1.5.3] - 2026-12-27
 
 ### 变更 (Changed)

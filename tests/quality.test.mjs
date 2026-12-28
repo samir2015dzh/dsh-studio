@@ -22,7 +22,7 @@ const ok = (cond, msg) => {
 
 
 const run = spawnSync(process.execPath, [path.join(here, "fixtures", "quality-home.mjs"), home, String(NOW)], {
-	env: { ...process.env, USERPROFILE: home, HOME: home, DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
+	env: { ...process.env, USERPROFILE: home, HOME: home, DSH_HOME: path.join(home, ".dsh"), DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
 	encoding: "utf8"
 });
 if (run.status !== 0) {
@@ -74,7 +74,7 @@ ok(JSON.stringify(before2) === JSON.stringify(after2), "第二次聚合未改动
 // ---- 9. M-5：同一 skill 连续 SAVE→FOLD，按名文件留最终裁决、事件流水可按事件计数 ----
 const historyHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-quality-history-"));
 const historyRun = spawnSync(process.execPath, [path.join(here, "fixtures", "quality-history-home.mjs"), historyHome, String(NOW)], {
-	env: { ...process.env, USERPROFILE: historyHome, HOME: historyHome, DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
+	env: { ...process.env, USERPROFILE: historyHome, HOME: historyHome, DSH_HOME: path.join(historyHome, ".dsh"), DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
 	encoding: "utf8"
 });
 if (historyRun.status !== 0) {
@@ -263,7 +263,7 @@ rmSync(allHome, { recursive: true, force: true });
 // ---- 15. N-03：真实使用信号来自会话日志里的加载事件（合成 fixture，不读真机会话文件） ----
 const usageHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-usage-"));
 const usageRun = spawnSync(process.execPath, [path.join(here, "fixtures", "usage-home.mjs"), usageHome, String(NOW)], {
-	env: { ...process.env, USERPROFILE: usageHome, HOME: usageHome, DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
+	env: { ...process.env, USERPROFILE: usageHome, HOME: usageHome, DSH_HOME: path.join(usageHome, ".dsh"), DSH_AGENTS_HOME: "", DSH_SKILL_EXTRACTOR_CANDIDATES: "" },
 	encoding: "utf8",
 	timeout: 180000
 });

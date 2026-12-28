@@ -176,6 +176,7 @@ const boHome = home + "-bo";
 mkdirSync(path.join(boHome, ".dsh", "dsh-studio", "usage-signals.json"), { recursive: true }); // 目录冒充文件
 process.env.USERPROFILE = boHome;
 process.env.HOME = boHome;
+process.env.DSH_HOME = path.join(boHome, ".dsh");
 const boIngest = await signals.ingestUsageSignals(
 	[{ file: path.join(boHome, "s.jsonl"), mtime: NOW, size: 10, log: { session: { id: "bo-1" }, skillLoads: [{ name: "bo-skill", at: NOW }] } }],
 	{ now: NOW }
@@ -187,6 +188,7 @@ const weirdIngest = await signals.ingestUsageSignals(
 const boScan = await lifecycle.scanLifecycle({ agentSkillDir: path.join(boHome, "no-such-dir") }, { now: NOW, apply: true });
 process.env.USERPROFILE = home;
 process.env.HOME = home;
+process.env.DSH_HOME = path.join(home, ".dsh");
 
 // ---------- 旧公式回退抽查：基线代码下这些技能会落哪一档 ----------
 const legacyVerdictOf = (name) =>

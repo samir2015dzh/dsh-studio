@@ -13,6 +13,7 @@ const pluginRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const fakeHome = mkdtempSync(join(tmpdir(), "dsh-catalog-cfg-8-"));
 process.env.HOME = fakeHome;
 process.env.USERPROFILE = fakeHome;
+process.env.DSH_HOME = join(fakeHome, ".dsh");
 process.env.DSH_STUDIO_CATALOG_EVAL_DIR = join(fakeHome, "catalog-eval");
 const cw = await import(pathToFileURL(join(pluginRoot, "lib/catalog-watch.js")).href);
 const { createCatalogWatch, resolveCatalogEvalLayers, catalogEvalConfigFile, renderCatalogEvalStatus } = cw;

@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增 (Added)
+
+- feat(mcp): `mcp_update_check` 认 monorepo 子目录来源——从上游子目录拷来、没有 `.git` 的 MCP，在备注里写 `https://github.com/<owner>/<repo>/tree/<分支>/<子目录>` 就能比版本；分支处写 commit sha 则比该子目录的最后一次提交，别的子目录有提交不再误报
+
 ### 修复 (Fixed)
 
 - test(isolation): 机器上设了 `DSH_HOME` 时，`boot` / `quality` / `skillsrc` / `pull` / `upstream` 测试不再读写真实数据目录——伪造 `HOME` 的同时伪造 `DSH_HOME`，并加一条检查防止新测试再漏

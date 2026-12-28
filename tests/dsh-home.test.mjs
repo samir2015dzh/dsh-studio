@@ -152,3 +152,23 @@ test("lib/ 里只有 dsh-home.js 可以自己拼 ~/.dsh", () => {
 	}
 	assert.deepEqual(offenders, [], "改用 lib/dsh-home.js 的 dshHome()");
 });
+
+test("测试伪造 HOME 时必须同时伪造 DSH_HOME", () => {
+	// 机器上设了 DSH_HOME 时它优先于 HOME：只伪造 HOME 的测试会把假数据写进真实的 $DSH_HOME。
+	const offenders = [];
+	for (const dir of ["tests", "tests/fixtures"]) {
+		for (const file of readdirSync(join(root, dir)).filter((f) => f.endsWith(".mjs") && f !== "dsh-home.test.mjs")) {
+			const text = readFileSync(join(root, dir, file), "utf8");
+			// 传给子进程的环境：同一个对象字面量里要有 DSH_HOME
+			for (const m of text.matchAll(/\{[^{}]*\.\.\.process\.env\b[^{}]*\}/g)) {
+				if (/\b(HOME|USERPROFILE):/.test(m[0].replace(/\bDSH_\w*HOME:/g, "")) && !/\bDSH_HOME:/.test(m[0])) {
+					offenders.push(`${dir}/${file}:${text.slice(0, m.index).split("\n").length}`);
+				}
+			}
+			// 改本进程环境：每次换 HOME 都要跟着换 DSH_HOME
+			const count = (re) => (text.match(re) ?? []).length;
+			if (count(/process\.env\.HOME = /g) > count(/process\.env\.DSH_HOME = /g)) offenders.push(`${dir}/${file}`);
+		}
+	}
+	assert.deepEqual(offenders, [], "补上 DSH_HOME: join(<伪 HOME>, \".dsh\")");
+});

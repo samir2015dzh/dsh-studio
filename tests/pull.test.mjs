@@ -21,7 +21,7 @@ const ok = (cond, msg) => {
 
 const home = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-pull-"));
 const run = spawnSync(process.execPath, [path.join(here, "fixtures", "pull-home.mjs")], {
-	env: { ...process.env, USERPROFILE: home, HOME: home },
+	env: { ...process.env, USERPROFILE: home, HOME: home, DSH_HOME: path.join(home, ".dsh") },
 	encoding: "utf8",
 });
 if (run.status !== 0) {
@@ -120,7 +120,7 @@ if (process.env.DSH_STUDIO_LIVE === "1") {
 	console.log("\n[9] 实网小拉取 huashu-proofreading");
 	const liveHome = mkdtempSync(path.join(os.tmpdir(), "dsh-studio-live-"));
 	const live = spawnSync(process.execPath, [path.join(here, "fixtures", "live-pull-home.mjs")], {
-		env: { ...process.env, USERPROFILE: liveHome, HOME: liveHome },
+		env: { ...process.env, USERPROFILE: liveHome, HOME: liveHome, DSH_HOME: path.join(liveHome, ".dsh") },
 		encoding: "utf8",
 		timeout: 600_000
 	});

@@ -158,3 +158,96 @@ test("单个失败不中断全量，失败项带原因", async () => {
 	assert.equal(results.find((r) => r.name === "http").status, "unknown-source");
 	rmSync(root, { recursive: true, force: true });
 });
+
+// ---- monorepo 子目录
+const TREE = "https://github.com/example-org/plugins/tree/main/plugins/toolbox";
+const copied = (root, notes, manifest = { name: "toolbox", version: "0.6.0" }) => {
+	if (manifest !== null) json(path.join(root, "package.json"), manifest);
+	return { name: "toolbox", transport: "stdio", command: process.execPath, args: ["mcp/local-mcp.mjs"], cwd: root, notes };
+};
+const noGit = async () => assert.fail("子目录型不该走整仓 ls-remote");
+/** 按网址回应，并记下请求过的网址 */
+const router = (route) => {
+	const urls = [];
+	const fetchImpl = async (url) => {
+		urls.push(String(url));
+		const { status = 200, body = {} } = route(new URL(String(url)));
+		return new Response(JSON.stringify(body), { status });
+	};
+	return { urls, fetchImpl };
+};
+
+test("subdir 型：没有 .git 的拷贝目录，按备注里的子目录网址比 package.json 版本", async (t) => {
+	const root = tmp("subdir");
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	for (const notes of [`工具箱（移植自 ${TREE}）：PDF/Office 处理`, `上游：${TREE}/。`, `${TREE}?tab=readme`]) {
+		const probe = probeServerSource(copied(root, notes));
+		assert.deepEqual(
+			[probe.via, probe.repo, probe.ref, probe.subPath, probe.localVersion],
+			["subdir", "https://github.com/example-org/plugins", "main", "plugins/toolbox", "0.6.0"],
+			notes
+		);
+	}
+	const run = async (version) => {
+		const r = router(() => ({ body: { name: "toolbox", version } }));
+		const [res] = await checkServerUpdates([copied(root, TREE)], { fetchImpl: r.fetchImpl, lsRemote: noGit });
+		assert.deepEqual(r.urls, ["https://raw.githubusercontent.com/example-org/plugins/main/plugins/toolbox/package.json"]);
+		return res;
+	};
+	const behind = await run("0.6.5");
+	assert.deepEqual([behind.status, behind.localVersion, behind.remoteVersion, behind.source, behind.note], ["behind", "0.6.0", "0.6.5", TREE, ""]);
+	assert.equal((await run("0.6.0")).status, "latest");
+});
+
+test("subdir 型：网址里写 commit 就比该子目录的最后一次提交，别的子目录有提交不误报", async (t) => {
+	const root = tmp("subdir-sha");
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const entry = copied(root, TREE.replace("/main/", "/8ca19fb/"));
+	const check = async (atPinned, atHead) => {
+		const r = router((url) => ({ body: [{ sha: url.searchParams.get("sha") === "8ca19fb" ? atPinned : atHead }] }));
+		const [res] = await checkServerUpdates([entry], { fetchImpl: r.fetchImpl, lsRemote: noGit });
+		assert.equal(r.urls.length, 2);
+		assert.ok(r.urls.every((u) => u.includes("/repos/example-org/plugins/commits?path=plugins%2Ftoolbox")), r.urls.join());
+		return res;
+	};
+	const a = "a".repeat(40);
+	const b = "b".repeat(40);
+	assert.equal((await check(a, a)).status, "latest", "整仓 HEAD 变了但子目录没动");
+	const behind = await check(a, b);
+	assert.deepEqual([behind.status, behind.localVersion, behind.remoteVersion], ["behind", "aaaaaaa", "bbbbbbb"]);
+});
+
+test("subdir 型：判定先后——npm 优先；有 .git 时子目录优先，没版本可比才退回整仓", (t) => {
+	const root = tmp("subdir-order");
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const npm = { ...copied(path.join(root, "npm"), TREE), args: [npmFixture(root, "toolbox-npm", "1.0.0")] };
+	assert.equal(probeServerSource(npm).via, "npm");
+	const repo = gitFixture(path.join(root, "clone"));
+	assert.equal(probeServerSource(copied(repo, TREE, null)).via, "git");
+	assert.equal(probeServerSource(copied(repo, TREE)).via, "subdir");
+	assert.equal(probeServerSource(copied(path.join(root, "bad"), TREE + "/../../etc"))?.via, "notes", "带 .. 的路径不当子目录用");
+});
+
+test("subdir 型：查不到时说清原因，不报「有新版」", async (t) => {
+	const root = tmp("subdir-err");
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const check = async (entry, route) => (await checkServerUpdates([entry], { fetchImpl: router(route).fetchImpl, lsRemote: noGit }))[0];
+	const main = copied(root, TREE);
+	const pinned = copied(root, TREE.replace("/main/", "/8ca19fb/"));
+
+	const missing = await check(main, () => ({ status: 404 }));
+	assert.equal(missing.status, "unknown-source");
+	assert.match(missing.note, /读不到该子目录/);
+	const limited = await check(pinned, () => ({ status: 403 }));
+	assert.equal(limited.status, "failed");
+	assert.match(limited.note, /限流/);
+	assert.equal(limited.localVersion, "8ca19fb");
+	const gone = await check(pinned, () => ({ body: [] }));
+	assert.equal(gone.status, "unknown-source");
+	assert.match(gone.note, /没有这个子目录/);
+	const renamed = await check(main, () => ({ body: { name: "other", version: "0.6.5" } }));
+	assert.equal(renamed.status, "behind");
+	assert.match(renamed.note, /包名不同/);
+	const bare = await check(copied(path.join(root, "x"), TREE, { name: "toolbox" }), () => assert.fail("没有本地版本就不必联网"));
+	assert.equal(bare.status, "unknown-source");
+});

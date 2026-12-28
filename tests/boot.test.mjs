@@ -15,6 +15,8 @@ const realHome = homedir();
 const fakeHome = mkdtempSync(path.join(tmpdir(), "dsh-sm-home-"));
 process.env.USERPROFILE = fakeHome;
 process.env.HOME = fakeHome;
+// 机器上设了 DSH_HOME 时它优先于 HOME，只伪造 HOME 会写进真实目录
+process.env.DSH_HOME = path.join(fakeHome, ".dsh");
 
 const m = await import(modUrl("lib/index.js"));
 const scanner = await import(modUrl("lib/scanner.js"));

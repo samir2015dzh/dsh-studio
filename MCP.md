@@ -46,6 +46,8 @@ dsh-skill-mcp-manager 的目录化思路：**会话开头只列工具名，连�
   | 来源 | 怎么判 |
   | --- | --- |
   | npm 包（`args` 落在 `node_modules/<pkg>/`） | 本地 `package.json` 版本 vs `registry.npmjs.org` 的 `latest` |
+  | 备注里的 `https://github.com/<owner>/<repo>/tree/<分支>/<子目录>` | 本地 `package.json` 版本 vs 该分支上子目录的 `package.json`（monorepo 用，别的子目录有提交不会误报） |
+  | 同上，但 `<分支>` 处写 commit sha | 该 commit 时子目录的最后一次提交 vs 默认分支上的（更新本地后要手动改备注里的 sha） |
   | 本地 `.git`（`cwd` 或脚本路径向上找到 `.git`） | `origin` 的 `HEAD` vs 本地 `HEAD`（`git ls-remote`，不 fetch 不 clone） |
   | 备注里的 `owner/repo@sha` | 远端 `HEAD` 与备注 sha 前缀比较（inline launcher 型没有 `.git` 也没有包名） |
   | 远程 HTTP / 纯本地目录 | 落 `unknown-source`，注明原因 |

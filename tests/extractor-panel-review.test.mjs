@@ -17,6 +17,11 @@ function panel(api) {
 			return [states[i], (next) => { states[i] = typeof next === "function" ? next(states[i]) : next; }];
 		},
 		useCallback: (fn) => fn,
+		useRef(value) {
+			const index = cursor++;
+			if (!(index in states)) states[index] = { current: value };
+			return states[index];
+		},
 		useEffect(fn) { if (initial) effects.push(fn); }
 	};
 	const source = readFileSync(new URL("../src/client/ExtractorPanel.js", import.meta.url), "utf8").replace(/^import .*;\n/gm, "").replace(/^export .*;\n/gm, "");

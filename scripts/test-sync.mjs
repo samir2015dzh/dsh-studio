@@ -6,8 +6,15 @@
 //   - 字节往返一致
 //   - 缺字段时报错清楚
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// 全程用自己的临时 home：不读也不写真实的 ~/.dsh
+const home = mkdtempSync(join(tmpdir(), "dsh-sync-test-"));
+Object.assign(process.env, { HOME: home, USERPROFILE: home, DSH_HOME: join(home, ".dsh"), DSH_STUDIO_HISTORY_DIR: join(home, "history") });
+mkdirSync(process.env.DSH_HOME, { recursive: true });
+writeFileSync(join(process.env.DSH_HOME, "AGENTS.md"), "# fixture\n");
 
 const PORT = 18899;
 const server = spawn(process.execPath, ["scripts/test-sync-server.mjs", String(PORT)], {
@@ -29,8 +36,6 @@ const base = `http://127.0.0.1:${PORT}`;
 const fetchLog = async () => (await fetch(base + "/__log")).json();
 
 // 造一份快照
-rmSync("D:\\杂七杂八\\_sync-fixture", { recursive: true, force: true });
-mkdirSync("D:\\杂七杂八\\_sync-fixture", { recursive: true });
 const snap = await M.createSnapshot("synctest");
 console.log("测试快照:", snap.id, "·", snap.files.length, "文件");
 
@@ -46,7 +51,7 @@ ok("URL 拼成 base + /文件名", putPaths.includes("/dav/config.tar.gz") && pu
 const auth = entries.find((e) => e.method === "PUT")?.headers.authorization ?? "";
 const expectAuth = "Basic " + Buffer.from("alice:s3cret").toString("base64");
 ok("Basic auth 正确", auth === expectAuth);
-const latestBytes = entries.find((e) => e.url === "/dav/LATEST")?.bytes ?? 0;
+const latestBytes = entries.find((e) => e.method === "PUT" && e.url === "/dav/LATEST")?.bytes ?? 0;
 ok("LATEST 写了内容", latestBytes > 0, latestBytes + " 字节");
 
 const pulled = await S.pullSnapshot("webdav", webdavCfg, "from-webdav");
@@ -90,11 +95,6 @@ for (const [label, fn] of [
 
 // 清场
 server.kill();
-rmSync("D:\\杂七杂八\\_sync-fixture", { recursive: true, force: true });
-for (const s of await M.listSnapshots()) {
-  if (s.label === "synctest" || s.label.startsWith("from-") || s.label === "pulled") {
-    rmSync(M.snapshotsDir() + "/" + s.id, { recursive: true, force: true });
-  }
-}
+rmSync(home, { recursive: true, force: true });
 console.log("\n" + (fails.length === 0 ? "全部通过" : "失败 " + fails.length + " 项: " + fails.join(", ")));
 process.exit(fails.length === 0 ? 0 : 1);

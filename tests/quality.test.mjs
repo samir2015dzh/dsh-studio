@@ -614,14 +614,14 @@ if (n7.baselineAvailable) ok(
 	`补位命中第 4~15 个会话：${path.basename(path.dirname(n7.fill.curFiles[0]))} … ${path.basename(path.dirname(n7.fill.curFiles[11]))}`
 );
 
-// 18.5 解压计数（真实 zstd 子进程：拦截 execFile 且转发真调用，只数 argv = ["-d","-c","*.zstd"]）
+// 18.5 解压计数（基线版：zstd 子进程；当前版：进程内 zstd 解压）
 if (n7.baselineAvailable) ok(
 	n7.main.counts12.baseline === 47 && n7.main.counts12.current === 12,
-	`maxSessions=12 的 zstd 子进程次数：基线版 ${n7.main.counts12.baseline} 次 → 当前版 ${n7.main.counts12.current} 次（窗口内 47 个 .zstd 全部解压 vs 只解压取到的 12 个）`
+	`maxSessions=12 的解压次数：基线版 ${n7.main.counts12.baseline} 次 → 当前版 ${n7.main.counts12.current} 次（窗口内 47 个 .zstd 全部解压 vs 只解压取到的 12 个）`
 );
 if (n7.baselineAvailable) ok(
 	n7.main.counts11.baseline === 47 && n7.main.counts11.current === 1,
-	`(1,1) 的 zstd 子进程次数：基线版 ${n7.main.counts11.baseline} 次 → 当前版 ${n7.main.counts11.current} 次`
+	`(1,1) 的解压次数：基线版 ${n7.main.counts11.baseline} 次 → 当前版 ${n7.main.counts11.current} 次`
 );
 if (n7.baselineAvailable) ok(
 	n7.fill.counts.baseline === 20 && n7.fill.counts.current === 15,

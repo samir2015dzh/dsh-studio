@@ -27,12 +27,17 @@ function McpPanel() {
 	const [checking, setChecking] = React.useState(false);
 	const [catEval, setCatEval] = React.useState(null);
 
+	// 设置输入框只在首次加载与保存之后回填：其他操作触发的刷新不能冲掉正在输入的值
+	const settingsFilled = React.useRef(false);
 	const refresh = React.useCallback(async () => {
 		try {
 			const result = await api.mcpList();
 			setData(result);
-			setIdle(String(result.idleTimeoutMinutes ?? 5));
-			setTrunc(String(result.toolDescriptionMaxLength ?? 150));
+			if (!settingsFilled.current) {
+				settingsFilled.current = true;
+				setIdle(String(result.idleTimeoutMinutes ?? 5));
+				setTrunc(String(result.toolDescriptionMaxLength ?? 150));
+			}
 			setErr("");
 		} catch (error) {
 			setErr("读取失败：" + String(error instanceof Error ? error.message : error));
@@ -71,14 +76,14 @@ function McpPanel() {
 		run(async () => {
 			await api.mcpUpsert({ name: server.name, tier });
 			setMsg(server.name + " 已设为「" + TIER_LABEL[tier] + "」");
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const reload = (server) =>
 		run(async () => {
 			await api.mcpReload(server.name);
 			setMsg(server.name + " 已重连");
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const verifyOne = (server) =>
@@ -86,7 +91,7 @@ function McpPanel() {
 			const r = await api.mcpVerify(server.name, { reset: true, promote: true });
 			const ok = r && r.verify && r.verify.status === "verified";
 			setMsg(ok ? server.name + (r.promoted ? " 握手验证通过，已解除试运行限制" : " 握手验证通过") : server.name + " 验证未通过：" + ((r && r.verify && r.verify.error) || "请检查上游服务"));
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const rollbackCorruptRegistry = () =>
@@ -97,7 +102,7 @@ function McpPanel() {
 			await api.historyRollback("mcp-registry", target.id, "面板从损坏保护态恢复至 " + target.id);
 			await api.mcpCorruptAck().catch(() => null);
 			setMsg("已回滚注册表至历史版本 " + target.id);
-			refresh();
+			await refresh();
 		});
 
 	const runCatalogEvalNow = () =>
@@ -119,14 +124,14 @@ function McpPanel() {
 			setConfirmRemove(null);
 			await api.mcpRemove(server.name);
 			setMsg("已删除 " + server.name);
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const saveTools = (server, mode, names) =>
 		run(async () => {
 			const result = await api.mcpTools(server.name, mode, names);
 			setMsg(server.name + " 工具过滤已保存：" + result.server.toolCount + " / " + result.server.rawToolCount + " 个对外可见");
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const takeover = (server) =>
@@ -139,7 +144,7 @@ function McpPanel() {
 					(result.changed ? " 已禁用" : " 本来就是禁用") +
 					"），重启 DSH 后由本插件按需连接"
 			);
-			refresh();
+			await refresh();
 		}, server.name);
 
 	const saveSettings = () =>
@@ -149,7 +154,8 @@ function McpPanel() {
 				toolDescriptionMaxLength: Number(trunc)
 			});
 			setMsg("空闲 " + result.idleTimeoutMinutes + " 分钟后断开 · 说明最长 " + result.toolDescriptionMaxLength + " 字");
-			refresh();
+			settingsFilled.current = false;
+			await refresh();
 		});
 
 	const checkUpdates = async () => {
@@ -225,7 +231,7 @@ function McpPanel() {
 	};
 
 	const fetchCredential = async (serverName, cred, id) => {
-		if (revealedValues[id] !== undefined) return revealedValues[id];
+		// 每次都取现值：缓存到面板关闭的话，凭据轮换后显示 / 复制的还是旧值
 		const result = await api.mcpCredential(serverName, cred.kind, cred.key);
 		const value = typeof result?.value === "string" ? result.value : "";
 		setRevealedValues((prev) => Object.assign({}, prev, { [id]: value }));
@@ -577,7 +583,7 @@ function McpPanel() {
 									run(async () => {
 										const result = await api.mcpPrefetch(server.name);
 										setMsg(server.name + " 拉到 " + result.toolCount + " 个工具（试连后已断开）");
-										refresh();
+										await refresh();
 									}, server.name);
 								}
 							}
@@ -618,7 +624,7 @@ function McpPanel() {
 				if (r && r.verify && r.verify.status === "verified") okCount += 1;
 			}
 			setMsg("批量验证转正完成：通过 " + okCount + " / " + pendingVerifyServers.length + " 个");
-			refresh();
+			await refresh();
 		});
 
 	const takeoverAllPending = () =>
@@ -630,7 +636,7 @@ function McpPanel() {
 				if (r && r.ok !== false) doneCount += 1;
 			}
 			setMsg("已一键接管 " + doneCount + " 个原生 MCP 条目（重启 DSH 后全部按需加载）");
-			refresh();
+			await refresh();
 		});
 
 	return h(

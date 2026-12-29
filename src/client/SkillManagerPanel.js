@@ -96,11 +96,15 @@ function SkillManagerPanel() {
 			setBusy(false);
 		}
 	};
+	// 导航序号：离开 / 换技能后，还在路上的旧响应不能再改编辑器
+	const navRef = React.useRef(0);
 	const open = (skill) => {
+		const nav = ++navRef.current;
 		run(async () => {
 			setConflict(null);
 			setHistoryOpen(false);
 			const result = await api.get(skill.name);
+			if (nav !== navRef.current) return;
 			let text = result.skill ? result.skill.content : "";
 			const pending = draftToRestore(browserStorage(), skill.name, text, result.skill && result.skill.mtimeMs);
 			let restored = false;
@@ -121,6 +125,7 @@ function SkillManagerPanel() {
 		const dirtyNow = isDirty(selected, draft, selected && selected.content);
 		if (!(opts && opts.skipConfirm) && !confirmDiscard(dirtyNow, UNSAVED_LEAVE)) return;
 		if (selected && selected.name) clearUnsavedDraft(browserStorage(), selected.name);
+		navRef.current += 1;
 		setSelected(null);
 		setDraft("");
 		setConflict(null);
@@ -131,8 +136,10 @@ function SkillManagerPanel() {
 		if (!selected) return;
 		if (!confirmDiscard(isDirty(selected, draft, selected.content), UNSAVED_RELOAD)) return;
 		clearUnsavedDraft(browserStorage(), selected.name);
+		const nav = navRef.current;
 		run(async () => {
 			const result = await api.get(selected.name);
+			if (nav !== navRef.current) return;
 			setSelected(result.skill);
 			setDraft(result.skill ? result.skill.content : "");
 			setConflict(null);
@@ -159,12 +166,17 @@ function SkillManagerPanel() {
 		});
 	const save = (overwrite) => {
 		if (!selected) return;
+		const nav = navRef.current;
 		run(async () => {
 			try {
 				const result = await api.save(selected.name, draft, {
 					expectedMtime: selected.mtimeMs,
 					overwrite: overwrite === true
 				});
+				if (nav !== navRef.current) {
+					refresh();
+					return;
+				}
 				setConflict(null);
 				if (result && result.ok) {
 					const next = Object.assign({}, selected, { content: draft });
@@ -177,7 +189,7 @@ function SkillManagerPanel() {
 				setMsg(result.ok ? (result.message ?? "已保存。") : ("保存失败：" + (result.message ?? "")));
 				refresh();
 			} catch (error) {
-				if (error && error.code === "SKILL_CHANGED") {
+				if (error && error.code === "SKILL_CHANGED" && nav === navRef.current) {
 					setConflict({
 						message: error.message,
 						current: error.body && typeof error.body.current === "string" ? error.body.current : "",
@@ -198,11 +210,16 @@ function SkillManagerPanel() {
 			setMsg("有未保存的改动：先保存或放弃，再切换启用状态");
 			return;
 		}
+		const nav = navRef.current;
 		run(async () => {
 			const result = await api.setPolicy(selected.name, Object.assign({ expectedMtime: selected.mtimeMs }, patch));
 			if (!result.ok) return;
 			// 把磁盘上的新内容拿回来，基线与草稿一起换；只更新 mtime 的话，下一次保存会用旧正文把开关冲掉
 			const fresh = await api.get(selected.name).catch(() => null);
+			if (nav !== navRef.current) {
+				refresh();
+				return;
+			}
 			if (fresh && fresh.skill) {
 				setSelected(fresh.skill);
 				setDraft(fresh.skill.content);
@@ -226,6 +243,7 @@ function SkillManagerPanel() {
 			setDraft("");
 			setConflict(null);
 		}
+		navRef.current += 1;
 		setView(key);
 		setSelected(null);
 	};
@@ -878,6 +896,8 @@ function SkillManagerPanel() {
 												: h("textarea", {
 														className: "dshs-code",
 														value: draft,
+														// 保存 / 切开关途中输入的字会被随后的回填冲掉，所以这段时间不收输入
+														readOnly: busy,
 														spellCheck: false,
 														onChange: (event) => setDraft(event.target.value)
 													}),

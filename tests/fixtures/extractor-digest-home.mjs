@@ -10,7 +10,7 @@ import { historicalSource } from "../helpers/historical-source.mjs";
 // 解压次数怎么数：拦截 node:child_process 的 execFile（CJS exports 上换一个转发包装，
 // 再 syncBuiltinESMExports() 把改动同步到 ESM 具名导入）—— lib 顶层 `promisify(execFile)`
 // 拿到的就是包装版，包装里只对 argv 形如 ["-d","-c","<*.zstd>"] 的调用记一次，然后原样转发。
-// 数到的就是**真实发生的 zstd 子进程**（转发给真 zstd，解压结果照常返回）。
+// 数到的就是**真实发生的解压**：基线版数 zstd 子进程，当前版数 node:zlib 的解压调用，两边都原样转发。
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -83,6 +83,13 @@ countingExecFile[promisify.custom] = (...a) =>
 		countingExecFile(...a, (err, stdout, stderr) => (err ? rej(err) : res({ stdout, stderr })));
 	});
 cp.execFile = countingExecFile;
+// 当前版在进程内用 node:zlib 解压（基线版起 zstd 子进程）。样本每份只有一帧，一次调用就是一份日志。
+const zlib = req("node:zlib");
+const originalUnzstd = zlib.zstdDecompressSync;
+zlib.zstdDecompressSync = function (...a) {
+	calls.push("(in-process)");
+	return originalUnzstd.apply(this, a);
+};
 syncBuiltinESMExports();
 const take = async (fn) => {
 	calls = [];

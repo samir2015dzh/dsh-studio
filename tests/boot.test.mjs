@@ -166,10 +166,7 @@ assert(registered.routes.length === 62, "62 条路由注册（17 基础 + 9 提�
 // 顺手修：#3 的 mountMcp 会把优化回路的定时器一起拆掉（boot 异步挂 MCP 之后自动轮次永远不跑）
 for (let i = 0; i < 300 && ![...intervals].some((h) => h.src.includes("sweep")); i++) await new Promise((resolve) => setTimeout(resolve, 10));
 assert([...intervals].some((h) => h.src.includes("sweep")), "MCP 已异步挂载（空闲扫描定时器在）");
-assert([...intervals].some((h) => h.src.includes("optimizer.tick")), "MCP 挂载之后优化回路定时器仍在");
-assert([...intervals].some((h) => h.src.includes("catalogWatch.tick")), "MCP 挂载之后目录评测巡检定时器仍在");
-assert([...intervals].some((h) => h.src.includes("governance.tick")), "MCP 挂载之后治理定时器仍在");
-assert([...intervals].some((h) => h.src.includes("distill.tick")), "MCP 挂载之后蒸馏定时器仍在");
+assert([...intervals].filter((h) => h.src.includes("service.tick")).length === 5, "MCP 挂载之后五个自动轮次（优化 / 目录评测 / 治理 / 蒸馏 / 备份包）的定时器都还在");
 assert(registered.sections.length === 1, "系统提示段落注册");
 
 // runtime skill 走 registry 摘要缓存（index.js:381-415）：首次 listSkills 只触发后台预热，

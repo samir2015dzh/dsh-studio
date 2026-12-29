@@ -386,8 +386,15 @@ function SnapshotPanel() {
 		run(async () => {
 			const r = await api.snapshotRestore(id, false);
 			setPreview(null);
+			const failed = r.failed ?? [];
+			const missing = r.missingCredentials ?? [];
+			const problems = [
+				failed.length > 0 && failed.length + " 个文件没恢复成功：" + failed.slice(0, 3).map((f) => f.rel + "（" + f.error + "）").join("、") + (failed.length > 3 ? " 等" : ""),
+				missing.length > 0 && missing.length + " 处凭据本机没有现值，要手动补上：" + missing.slice(0, 5).map((m) => m.file + " · " + m.field).join("、") + (missing.length > 5 ? " 等" : "")
+			].filter(Boolean);
 			setMsg("已恢复 " + r.written + " 个文件" + (r.preSnapshot !== null ? "（恢复前快照 " + r.preSnapshot + "）" : "") + (r.integrity === "legacy-unverified" ? "；旧包无文件校验清单，未验证内容完整性。" : ""));
-			await refresh();
+			await refresh(); // 刷新会清掉错误提示，所以放在后面报
+			if (problems.length > 0) setErr(problems.join("；"));
 		});
 
 	const doPreview = (id) =>

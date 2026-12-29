@@ -60,9 +60,7 @@ New-Item -ItemType Junction `
   -Target "D:\dsh-plugins\dsh-studio"
 ```
 
-4. 装 `zstd` 命令（**自动提取要用**）：DSH 的会话日志是 `session.v4.jsonl.zstd`，提取器靠 `zstd -d -c` 解压。没装时读不到任何会话，也不报错——只是永远提取不出东西。`winget install Meta.Zstandard` / `brew install zstd` / `apt install zstd` 任选，装完确认 `zstd --version` 能跑。
-
-5. 重启 DSH，打开 **设置 → Skill 工作台**。
+4. 重启 DSH，打开 **设置 → Skill 工作台**。
 
 ## 五分钟上手
 
@@ -70,8 +68,8 @@ New-Item -ItemType Junction `
 
 1. 按上一节把插件加进 profile，然后重启 DSH。
 2. 打开设置里的「Skill 工作台」，即可浏览、编辑和开关技能。
-3. **先关上自动入库**：在配置里设 `autoAccept: false`。出厂默认是 `true`，打开后会直接改技能库。
-4. 需要自动提取时，再打开 `autoPerTurn` / `autoAccept`，并确认 `agentSkillDir` 指向你真正想写入的目录。
+3. 不想自动提取就在配置里设 `enabled: false`；只想关掉「每轮判断」就设 `autoPerTurn: false`。
+4. 开着自动提取时，确认 `agentSkillDir` 指向你真正想写入的目录。提取出来的候选先成草稿，过了评估门才进技能库。
 
 装依赖请只在本仓库目录进行，可先运行 `npm run guard:install`。
 
@@ -103,8 +101,7 @@ New-Item -ItemType Junction `
 | --- | --- |
 | `autoPerTurn` | 每轮结束时，要不要先判断值不值得记 |
 | `intervalMinutes` | 兜底扫描间隔，默认一天一次；填 `0` 表示只靠每轮判断 |
-| `autoAccept` | 为 `true` 时直接写入技能库，不进待确认列表 |
-| `mergeThreshold` | 本地相似度的粗筛阈值（最终仍由模型判断） |
+| `autoAccept` / `mergeThreshold` | 旧开关，只为兼容旧配置保留，不再生效：候选一律先成草稿，查重看蒸馏配置的 `dedupe.minScore` |
 | `skillLanguage` | `zh`（默认）/ `en` / `auto`；代码和命令不会被翻译 |
 | `provider` / `model` | 留空就跟随当前对话；也可在面板里选 |
 
@@ -126,27 +123,22 @@ node scripts/check-host-deps.mjs   # 与宿主比对，exit 1 = 有不一致
 更省事的是一条龙检查 `npm run check:host`：peer 范围覆盖 → 开发依赖对齐 → 用本机 dsh 真装真起的可移植性验证，
 通过后记下宿主版本。加 `-- --if-changed` 时宿主没升级就直接跳过——仓库的 `AGENTS.md` 要求 DSH 每次会话先跑这一条。
 
-### 合并怎么工作
+### 候选怎么进技能库
 
-一个候选要过四道检查才会写进库。任何一道认为不该合并，它就会变成新技能，或按规则丢弃。
+提取出来的候选不直接写库，先成草稿，再逐份处理：
 
 ```
-新候选
+新候选 → 草稿
   │
-  ├─ ① 墓碑：这个名字以前被合并过
-  │     → 强制并入同类里正文最长的那份；合不进就丢弃
+  ├─ ① 查重：和库里的技能高度相似（同名，或综合分 ≥ dedupe.minScore）
+  │     → 出合并提案，等你批准才写
   │
-  ├─ ② 类别标签：模型先看类别，再看描述
-  │     → 类别不同且描述不像，通常不会选它
-  │
-  ├─ ③ 本地复核：模型建议合并后，再验一次
-  │     → 同类直接放行；跨类需达到相似度门槛，否则改为新建
-  │
-  └─ ④ 合并本身：把新经验写进主技能的已有章节
-        → 去掉重复章节和残渣；正文明显变短则拒绝
+  └─ ② 评估门：用测试场景打分，均分和关键场景都要达标
+        → 过门就按版本写进技能库（可回滚）；不过门就淘汰并记下原因
 ```
 
-类别从名字推导（例如 `gui-*` → gui），可在 `lib/extractor.js` 的 `CATEGORY_ALIASES` 里扩展。
+- 用 `skillmgr_distill_status` 看草稿、去向和淘汰原因，用 `skillmgr_governance_decide` 批准或拒绝合并提案。
+- 手工维护、不想被合并的技能：在 frontmatter 里写 `protected: true`，或在技能目录里放一个 `.no-merge` 文件。治理不会为它出合并提案，巡检也不会把它归档。
 
 ### MCP 按需加载
 
@@ -280,13 +272,6 @@ ACP 会话（`dsh --profile acp`）没有 webServer，完整插件起不来。�
 一次性历史补丁在 `scripts/archive/`，不是日常工具。
 
 每次调用模型的原始输出会留在 `~/.dsh/dsh-studio/last-llm-raw.txt`，解析出错时可以先看这个文件。
-
-两个回归脚本不会改你的真实目录：
-
-```bash
-node scripts/e2e-preview.mjs    # 提取到入库的完整链路
-node scripts/e2e-tombstone.mjs  # 验证墓碑规则
-```
 
 ### 与上游的差异
 

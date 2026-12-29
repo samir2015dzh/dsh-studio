@@ -49,7 +49,10 @@ var Api = class {
 		return request("/api/dsh-studio/list");
 	}
 	async get(name) {
-		return request("/api/dsh-studio/skill?name=" + encodeURIComponent(name));
+		const result = await request("/api/dsh-studio/skill?name=" + encodeURIComponent(name));
+		// 编辑框只会交回 LF；基线也用 LF，否则 CRLF 文件一动就永远「未保存」。写回时服务端会还原原换行
+		if (result.skill && typeof result.skill.content === "string") result.skill.content = result.skill.content.replace(/\r\n/g, "\n");
+		return result;
 	}
 	async save(name, content, opts) {
 		const body = { name, content };

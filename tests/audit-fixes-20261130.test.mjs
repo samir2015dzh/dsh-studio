@@ -311,7 +311,7 @@ test("[5] S3 SigV4 推送与拉取往返成功，远端包被篡改时 pullSnaps
 		assert.equal(pulled.remoteId, snap.id);
 
 		// 篡改远端归档字节，验证非 webdav 通道同样拦截损坏包
-		bucketStore.set("/dsh-bkt/config.tar.gz", Buffer.from("corrupted-bytes"));
+		for (const key of bucketStore.keys()) if (key.endsWith(".tar.gz")) bucketStore.set(key, Buffer.from("corrupted-bytes"));
 		await assert.rejects(() => pullSnapshot("s3", s3Cfg, "tampered"), /校验|归档|gzip|损坏|不一致|为空/i);
 	} finally {
 		srv.close();

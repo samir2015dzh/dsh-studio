@@ -84,21 +84,16 @@ function EvolutionPanel({ onSkillsChanged }) {
 	React.useEffect(() => {
 		if (tab !== "governance" || advising || visibleMissingIds.length === 0) return;
 		for (const cid of visibleMissingIds) askedAdviceRef.current.add(cid);
-		let cancelled = false;
+		// 不能在 cleanup 里作废本次请求：advising 在依赖里，setAdvising(true) 会立刻触发 cleanup，结果与复位都会丢
 		setAdvising(true);
 		api
 			.governanceAdvise(visibleMissingIds, { limit: CONFLICT_PAGE_SIZE })
 			.then(() => api.governanceStatus())
 			.then((freshGov) => {
-				if (!cancelled && freshGov && !freshGov.__err) setGov(freshGov);
+				if (freshGov) setGov(freshGov);
 			})
 			.catch(() => {})
-			.finally(() => {
-				if (!cancelled) setAdvising(false);
-			});
-		return () => {
-			cancelled = true;
-		};
+			.finally(() => setAdvising(false));
 	}, [tab, advising, visibleMissingIds.join(",")]);
 
 	const requestPageAdvice = () =>

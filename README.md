@@ -60,9 +60,7 @@ New-Item -ItemType Junction `
   -Target "D:\dsh-plugins\dsh-studio"
 ```
 
-4. Install the `zstd` command (**needed for automatic extraction**): DSH writes session logs as `session.v4.jsonl.zstd`, and the extractor decompresses them with `zstd -d -c`. Without it no session can be read, and nothing is reported — extraction just never finds anything. Use `winget install Meta.Zstandard`, `brew install zstd`, or `apt install zstd`, then confirm `zstd --version` works.
-
-5. Restart DSH and open **Settings → Skill workbench**.
+4. Restart DSH and open **Settings → Skill workbench**.
 
 ## 5-minute start
 
@@ -70,8 +68,8 @@ If you only want to browse or edit skills, you do not need the full unattended s
 
 1. Add the plugin to your profile as above, then restart DSH.
 2. Open “Skill workbench” in Settings to browse, edit, and toggle skills.
-3. **Turn off auto-save first**: set `autoAccept: false` in the config. The factory default is `true`, which writes to your skill library directly.
-4. When you want automatic extraction, turn `autoPerTurn` / `autoAccept` back on, and make sure `agentSkillDir` points at the folder you really want to write to.
+3. If you do not want automatic extraction, set `enabled: false` in the config; to turn off only the per-turn check, set `autoPerTurn: false`.
+4. With automatic extraction on, make sure `agentSkillDir` points at the folder you really want to write to. Extracted candidates become drafts first and enter the skill library only after passing the evaluation gate.
 
 Install dependencies only inside this repo. You can run `npm run guard:install` first.
 
@@ -103,8 +101,7 @@ The config file is `~/.dsh/dsh-studio/extractor.json` (mode 0600). These are the
 | --- | --- |
 | `autoPerTurn` | After each turn, ask whether anything is worth saving |
 | `intervalMinutes` | Fallback scan interval; default is once a day. `0` means rely on per-turn judgment only |
-| `autoAccept` | When `true`, write straight to the skill library instead of the review list |
-| `mergeThreshold` | Local similarity pre-filter (the model still makes the final call) |
+| `autoAccept` / `mergeThreshold` | Legacy switches kept only so old configs still load; no longer used. Candidates always become drafts, and duplicate checks use `dedupe.minScore` in the distill config |
 | `skillLanguage` | `zh` (default) / `en` / `auto`; code and commands are not translated |
 | `provider` / `model` | Leave blank to follow the current chat, or pick one in the panel |
 
@@ -125,27 +122,22 @@ node scripts/check-host-deps.mjs   # compares against the host; exit 1 = mismatc
 
 Run it after each dsh upgrade; when it reports a mismatch, apply the printed `pnpm add -D ...` command and restart dsh.
 
-### How merging works
+### How candidates enter the skill library
 
-A candidate has to pass four checks before it is written. If any check says it should not merge, it becomes a new skill or is dropped.
+Extracted candidates are never written directly. Each becomes a draft and is then processed:
 
 ```
-New candidate
+New candidate → draft
   │
-  ├─ ① Tombstone: this name was merged before
-  │     → Fold into the longest skill in the same family; drop it if that fails
+  ├─ ① Duplicate check: very similar to an existing skill (same name, or score ≥ dedupe.minScore)
+  │     → A merge proposal is created; nothing is written until you approve it
   │
-  ├─ ② Category labels: the model looks at category first, then the description
-  │     → Different category and unlike description usually means no merge
-  │
-  ├─ ③ Local review: if the model suggests a merge, check once more
-  │     → Same family is allowed; cross-family needs a similarity floor, or it is saved as new
-  │
-  └─ ④ The merge itself: add the new experience into existing sections
-        → Drop repeated sections and leftovers; reject a much shorter body
+  └─ ② Evaluation gate: scored on test scenarios; both the mean and the critical scenarios must pass
+        → Passed: saved as a new version (can be rolled back). Failed: discarded with the reason recorded
 ```
 
-Categories are derived from names (for example `gui-*` → gui). You can extend them in `CATEGORY_ALIASES` in `lib/extractor.js`.
+- Use `skillmgr_distill_status` to see drafts, where they went, and why any were discarded. Use `skillmgr_governance_decide` to approve or reject merge proposals.
+- To keep a hand-maintained skill from being merged, add `protected: true` to its frontmatter, or put a `.no-merge` file in its folder. Governance will not propose merging it, and the lifecycle check will not archive it.
 
 ### On-demand MCP
 
@@ -279,13 +271,6 @@ The panel uses the HTTP routes under `/api/dsh-studio/*`.
 One-shot historical patches live in `scripts/archive/` and are not daily tools.
 
 Raw model output from each call is saved to `~/.dsh/dsh-studio/last-llm-raw.txt`. Check that file first if parsing fails.
-
-These two regression scripts do not touch your real directories:
-
-```bash
-node scripts/e2e-preview.mjs    # full extract-to-save path
-node scripts/e2e-tombstone.mjs  # tombstone rule check
-```
 
 ### Differences from upstream
 

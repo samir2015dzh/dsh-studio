@@ -41,19 +41,24 @@ function ExtractorPanel() {
 		return front + "\n" + body + "\n";
 	};
 
+	// 配置表单只在首次加载与保存之后回填：接受 / 忽略候选等操作也会走 load，不能冲掉没保存的输入
+	const formFilled = React.useRef(false);
 	const load = React.useCallback(async () => {
 		try {
 			const v = await api.extractStatus();
 			setView(v);
-			setEnabled(v.enabled !== false);
-			setIntervalMinutes(String(v.intervalMinutes ?? "1440"));
-			setWindowDays(String(v.windowDays ?? "7"));
-			setMaxCandidatesPerRun(String(v.maxCandidatesPerRun ?? "3"));
-			setSkillLanguage(v.skillLanguage || "zh");
-			setLlmBaseUrl(v.llmBaseUrl || "");
-			setModelChoice(v.provider && v.model ? v.provider + MODEL_SEP + v.model : "");
-			setMirrorDir(v.mirrorDir || "");
-			setAgentSkillDir(v.agentSkillDir || "");
+			if (!formFilled.current) {
+				formFilled.current = true;
+				setEnabled(v.enabled !== false);
+				setIntervalMinutes(String(v.intervalMinutes ?? "1440"));
+				setWindowDays(String(v.windowDays ?? "7"));
+				setMaxCandidatesPerRun(String(v.maxCandidatesPerRun ?? "3"));
+				setSkillLanguage(v.skillLanguage || "zh");
+				setLlmBaseUrl(v.llmBaseUrl || "");
+				setModelChoice(v.provider && v.model ? v.provider + MODEL_SEP + v.model : "");
+				setMirrorDir(v.mirrorDir || "");
+				setAgentSkillDir(v.agentSkillDir || "");
+			}
 			const c = await api.extractCandidates();
 			setCandidates((c && c.candidates) || []);
 			const rec = await api.extractRecent().catch(() => null);
@@ -104,6 +109,7 @@ function ExtractorPanel() {
 			if (llmApiKey.trim() !== "") patch.llmApiKey = llmApiKey.trim();
 			await api.extractConfig(patch);
 			setLlmApiKey("");
+			formFilled.current = false;
 			setMsg("配置已保存。");
 			await load();
 		});
@@ -124,25 +130,8 @@ function ExtractorPanel() {
 
 	const saveDraft = () =>
 		run(async () => {
-			const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(draft);
-			let name = "";
-			let description = "";
-			if (m) {
-				const n = /^name\s*:\s*(.+)$/m.exec(m[1]);
-				const d = /^description\s*:\s*(.+)$/m.exec(m[1]);
-				if (n) name = n[1].trim();
-				if (d) description = d[1].trim();
-			}
-			const body = m ? draft.slice(m[0].length).trim() : draft.trim();
-			if (!name) {
-				setErr("草稿里没有名称，没法保存。");
-				return null;
-			}
-			const r = await api.extractCandidate(editingId, {
-				name: name.replace(/\s+/g, "-").toLowerCase(),
-				description,
-				body
-			});
+			// 整份草稿交给服务端解析（与技能文件同一个解析器），引号、分组都不会丢
+			const r = await api.extractCandidate(editingId, { raw: draft });
 			setMsg(r.ok ? "草稿已保存。" : "草稿没有保存成功。");
 			setEditingId(null);
 			await load();

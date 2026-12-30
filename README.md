@@ -23,7 +23,7 @@ Once it is installed in DSH, it can decide whether a turn is worth saving, which
 - **Models follow DSH**: The panel lists the models already configured in DSH. Leave them blank to follow the current chat. The plugin does not store API keys.
 - **See recent changes**: The workbench lists skills that changed recently, so you can see what it just learned.
 - **Cleanup before writing**: Merges drop repeated sections and protocol leftovers, and reject overwrites that become much shorter.
-- **Skill checkup**: After a `SKILL.md` is written, the next turn can review it with darwin-skill. See [Advanced](#skill-checkup-and-grouping).
+- **Skill checkup** (on by default): new or changed `SKILL.md` files are checked and optimized in the background, using model calls. See [Advanced](#skill-checkup-and-grouping).
 - **Three filters**: Filter by source, enabled state, and purpose at the same time.
 - **Grouped by purpose**: Extraction picks one of eight fixed categories. Existing skills can be classified in batch; see [Advanced](#skill-checkup-and-grouping).
 - **Trash can**: Delete moves a skill to the trash. You can restore it later, or delete it for good.
@@ -174,7 +174,12 @@ Sync settings live in `~/.dsh/dsh-studio/sync.json`. **Credentials are never sto
 
 ### Skill checkup and grouping
 
-After a `SKILL.md` is written, the next turn can ask `darwin-skill` to score it on nine dimensions. Related duplicates are folded into one host.
+The checkup (config name `darwin`) is **on by default**. It rewrites skills automatically and uses model calls:
+
+- **Which skills**: new or changed skills in both skill stores. When there are none, every 24 hours it also picks up to 5 skills not checked for 14 days. Only one of each group of related duplicates is checked.
+- **What happens**: skills go into a background queue that gives way while a user task is running. Each one goes through the [optimization loop](#skill-optimization-loop) below: small wording or example changes that pass the gate are written directly (undo with `skillmgr_rollback`); changes to steps or triggers only become proposals for you to approve.
+- **Turning it off**: set `darwin: { enabled: false }` in the plugin config row and restart DSH. To check less often, adjust `sweepHours` (sweep interval), `staleDays` (how old counts as unchecked) or `sweepLimit` (maximum per sweep).
+- **Excluding skills**: list them in `optimizer.selection.exclude`; both the checkup and the optimizer skip them (your list replaces the default, so keep `darwin-skill` in it).
 
 Existing skills can be classified in batch with `node scripts/classify-skills.mjs --write`. Preview with `--limit` first; each file is backed up as `.bak-group` before it is written.
 
@@ -189,13 +194,13 @@ Override the directories with `DSH_STUDIO_TELEMETRY_DIR` / `DSH_STUDIO_HISTORY_D
 
 ### Skill optimization loop
 
-On top of telemetry and version history the plugin can improve frequently used skills: pick candidates from telemetry (high use and high failure rate first; **skills without telemetry are never auto-optimized**) → Darwin-style iterations (mutate → evaluate → keep the best) → evaluation gate → risk tier → a change report per round.
+On top of telemetry and version history the plugin can improve frequently used skills: pick candidates from telemetry (high use and high failure rate first; skills without telemetry are not picked, but this does not apply to skills named by the [checkup](#skill-checkup-and-grouping)) → Darwin-style iterations (mutate → evaluate → keep the best) → evaluation gate → risk tier → a change report per round.
 
 - **Gate**: each skill gets a frozen regression set (`~/.dsh-studio/optimizer/evals/<skill>.json`, generated from the current version on first run, editable). A candidate must score at least the baseline with no regression on critical cases; failures are discarded with reasons (`discards.jsonl`). No bypass switch; only the owner can release an individual case from the panel (`POST /api/dsh-studio/optimizer/override`, reason required, recorded).
 - **Tiers**: wording / examples / ordering / formatting are applied automatically after the gate (`optimize` version record, rollback with `skillmgr_rollback`); adding or removing steps, changing triggers or tool calls only produce a proposal for `skillmgr_optimize_decide`. Rules live in `optimizer.autonomy`.
 - **Red lines**: permission / security sections are never changed automatically. The list is in `lib/skill-redlines.js` (built-ins cannot be removed; `optimizer.redlines.extra*` only adds).
 - **Conflicts**: duplicate skill names, a file changed during the round, or a model-reported overlap with a neighbouring skill stop the round with a report.
-- **Cadence and cost**: automatic rounds are **off by default**. When enabled they run only in the idle window (02:00–06:00, idle ≥ 30 min, ≥ 20 h apart) with caps of 1 skill, 2 generations × 2 mutations, 12 model calls, 40k tokens and 5 minutes per round; hitting any cap stops the round.
+- **Cadence and cost**: automatic rounds that pick skills from telemetry are **off by default** (the skill checkup is a separate switch, on by default and not limited to the idle window). When enabled they run only in the idle window (02:00–06:00, idle ≥ 30 min, ≥ 20 h apart) with caps of 1 skill, 2 generations × 2 mutations, 12 model calls, 40k tokens and 5 minutes per round; hitting any cap stops the round.
 
 Enable with `optimizer: { enabled: true }` in the plugin config row or `~/.dsh-studio/optimizer/config.json`. Run manually with `skillmgr_optimize_run`; inspect with `skillmgr_optimize_status`. Override the directory with `DSH_STUDIO_OPTIMIZER_DIR`.
 

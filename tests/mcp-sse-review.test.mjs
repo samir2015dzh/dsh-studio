@@ -21,3 +21,25 @@ test("[review B6] SSE 多行 data、CRLF/CR 和逐字节 UTF8 分块按事件解
 		globalThis.fetch = original;
 	}
 });
+
+test("HTTP 响应收完却没有给出结果：马上报错，不干等到超时", async () => {
+	const original = globalThis.fetch;
+	const connection = new McpConnection({ transport: "http", url: "http://fixture.invalid/mcp" }, { timeoutMs: 5000 });
+	const replies = [
+		() => new Response(': bye\n\ndata: {"jsonrpc":"2.0","method":"notifications/progress"}\n\n', { headers: { "content-type": "text/event-stream" } }),
+		() => new Response(null, { status: 202 }),
+		() => new Response("", { headers: { "content-type": "application/json" } })
+	];
+	try {
+		for (const reply of replies) {
+			globalThis.fetch = async () => reply();
+			const started = Date.now();
+			await assert.rejects(connection.request("tools/call", {}), /没有给出结果：tools\/call/);
+			assert.ok(Date.now() - started < 1000);
+		}
+		assert.equal(connection.pending.size, 0);
+	} finally {
+		await connection.close();
+		globalThis.fetch = original;
+	}
+});

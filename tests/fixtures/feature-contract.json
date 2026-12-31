@@ -2932,6 +2932,7 @@
 	"events": [
 		"agent/created",
 		"agent/inbox/claimed",
+		"agent/status",
 		"agent/turn-stopping",
 		"internal/config",
 		"mcp-manager/status",

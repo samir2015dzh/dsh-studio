@@ -541,12 +541,13 @@ test("[#21 场景 3 单轮限额与自动切片] 预算触顶自动续排下一�
 	const ctx = { on: (ev, fn) => h.set(ev, fn), logger: quiet };
 	const darwinQueue = createEvolutionQueue({ stateFile: join(sceneRoot, "darwin-q.json"), autoDrain: false, maxSliceItems: 2, logger: quiet });
 	darwinQueue.noteTurnStart("sess-bulk");
-	applyDarwin(
+	const darwin = applyDarwin(
 		ctx,
 		{ roots: [sceneSkills], stateFile: join(sceneRoot, "darwin-state.json"), familyFile: join(sceneRoot, "fam.json"), familyRefreshDays: 0, sweepHours: 0, sweepLimit: 5, sliceSize: 2 },
 		{ evolutionQueue: darwinQueue }
 	);
 	await h.get("system-prompt/assemble")({}, {}, async () => ({ sections: [] }));
+	await darwin.settled();
 	const st = darwinQueue.status();
 	assert.equal(st.counts.pending, 3, `5 个 skill 按 sliceSize=2 应拆成 3 片排队（实际 ${st.counts.pending}）`);
 	assert.deepEqual(st.pending.map((j) => j.slice), [{ index: 1, total: 3 }, { index: 2, total: 3 }, { index: 3, total: 3 }]);
@@ -617,6 +618,7 @@ test("[#21 场景 5 状态持久化恢复与缺失路径清理] 重启恢复断�
 	assert.equal(handle.getPending().length, 1);
 	rmSync(doomed, { force: true });
 	await h.get("system-prompt/assemble")({}, {}, async () => ({ sections: [] }));
+	await handle.settled();
 	assert.equal(handle.getPending().length, 0, "已删除的 SKILL.md 应自动从 pending 中剪枝");
 	assert.equal(warns.length, 0, "剪枝过程不刷告警日志");
 

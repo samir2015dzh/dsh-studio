@@ -36,7 +36,8 @@ const telemetryDir = join(fakeHome, "telemetry");
 process.env.DSH_STUDIO_TELEMETRY_DIR = telemetryDir;
 
 const { createOptimizer } = await import(modUrl("lib/optimizer.js"));
-const { OPTIMIZER_DEFAULTS, optimizerRoot, resolveOptimizerConfig, inIdleWindow } = await import(modUrl("lib/optimizer-config.js"));
+const { OPTIMIZER_DEFAULTS, optimizerRoot, resolveOptimizerConfig } = await import(modUrl("lib/optimizer-config.js"));
+const { inIdleWindow } = await import(modUrl("lib/round-config.js"));
 const { classifyChange } = await import(modUrl("lib/optimizer-classify.js"));
 const { BUILTIN_REDLINES, checkRedlines, effectiveRedlines } = await import(modUrl("lib/skill-redlines.js"));
 const { createHostModel, createBudget, callWithBudget, BudgetStop } = await import(modUrl("lib/optimizer-model.js"));

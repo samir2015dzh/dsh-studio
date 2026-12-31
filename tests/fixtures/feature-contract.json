@@ -1,0 +1,3184 @@
+{
+	"tools": {
+		"mcp_call": {
+			"parameters": {
+				"properties": {
+					"args": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"calls": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"name": {
+						"type": "string"
+					},
+					"tool": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": true,
+				"properties": {
+					"content": {
+						"items": {},
+						"type": "array"
+					},
+					"structuredContent": {}
+				},
+				"required": [
+					"content"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_catalog_eval": {
+			"parameters": {
+				"properties": {
+					"action": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"run": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"status": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_list": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"builtin": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"idleTimeoutMinutes": {
+						"type": "number"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"registryCorrupt": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"servers": {
+						"items": {
+							"additionalProperties": true,
+							"properties": {
+								"endpoint": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								},
+								"notes": {
+									"type": "string"
+								},
+								"status": {
+									"type": "string"
+								},
+								"tier": {
+									"type": "string"
+								},
+								"toolCount": {
+									"type": "number"
+								},
+								"transport": {
+									"type": "string"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"servers"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_load": {
+			"parameters": {
+				"properties": {
+					"filter": {
+						"type": "string"
+					},
+					"limit": {
+						"type": "number"
+					},
+					"name": {
+						"type": "string"
+					},
+					"peek": {
+						"type": "boolean"
+					},
+					"refresh": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": true,
+				"properties": {
+					"content": {
+						"items": {},
+						"type": "array"
+					},
+					"structuredContent": {}
+				},
+				"required": [
+					"content"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_register": {
+			"parameters": {
+				"properties": {
+					"args": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"catalog": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"command": {
+						"type": "string"
+					},
+					"cwd": {
+						"type": "string"
+					},
+					"env": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"headers": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"name": {
+						"type": "string"
+					},
+					"notes": {
+						"type": "string"
+					},
+					"tier": {
+						"type": "string"
+					},
+					"toolAccess": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"transport": {
+						"type": "string"
+					},
+					"trial": {
+						"type": "boolean"
+					},
+					"url": {
+						"type": "string"
+					},
+					"verify": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"toolCount": {
+						"type": "number"
+					},
+					"tools": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"trial": {
+						"type": "boolean"
+					},
+					"verify": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_takeover": {
+			"parameters": {
+				"properties": {
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"changed": {
+						"type": "boolean"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"restartRequired": {
+						"type": "boolean"
+					},
+					"rowId": {
+						"type": "string"
+					},
+					"via": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_unregister": {
+			"parameters": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"restoreVersionId": {
+						"type": "string"
+					},
+					"versionId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_update_check": {
+			"parameters": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"timeoutMs": {
+						"type": "number"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"servers": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"localVersion": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								},
+								"note": {
+									"type": "string"
+								},
+								"remoteVersion": {
+									"type": "string"
+								},
+								"source": {
+									"type": "string"
+								},
+								"status": {
+									"type": "string"
+								},
+								"via": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"name",
+								"status"
+							],
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"totals": {
+						"additionalProperties": false,
+						"properties": {
+							"behind": {
+								"type": "number"
+							},
+							"determinable": {
+								"type": "number"
+							},
+							"failed": {
+								"type": "number"
+							},
+							"latest": {
+								"type": "number"
+							},
+							"total": {
+								"type": "number"
+							},
+							"unknownSource": {
+								"type": "number"
+							}
+						},
+						"required": [
+							"total",
+							"determinable",
+							"behind",
+							"latest",
+							"unknownSource",
+							"failed"
+						],
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message",
+					"totals",
+					"servers"
+				],
+				"type": "object"
+			}
+		},
+		"mcp_verify": {
+			"parameters": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"promote": {
+						"type": "boolean"
+					},
+					"reset": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"breaker": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"promoted": {
+						"type": "boolean"
+					},
+					"toolCount": {
+						"type": "number"
+					},
+					"trial": {
+						"type": "boolean"
+					},
+					"verify": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_darwin_submit": {
+			"parameters": {
+				"properties": {
+					"content": {
+						"type": "string"
+					},
+					"skill": {
+						"type": "string"
+					},
+					"summary": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"skill",
+					"content"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"budget": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"jobId": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"roundId": {
+						"type": "string"
+					},
+					"skills": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"status": {
+						"type": "string"
+					},
+					"stop": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_distill_decide": {
+			"parameters": {
+				"properties": {
+					"decision": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"decision"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"draft": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_distill_run": {
+			"parameters": {
+				"properties": {
+					"extract": {
+						"type": "boolean"
+					},
+					"sessionId": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"jobId": {
+						"type": "string"
+					},
+					"merges": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"passRate": {
+						"type": "number"
+					},
+					"queue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"roundId": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string"
+					},
+					"stop": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_distill_status": {
+			"parameters": {
+				"properties": {
+					"id": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"config": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"dir": {
+						"type": "string"
+					},
+					"discards": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"draft": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"drafts": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"evolutionQueue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queue": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"reports": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"schedule": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_export": {
+			"parameters": {
+				"properties": {
+					"cwd": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"bytes": {
+						"type": "number"
+					},
+					"files": {
+						"type": "number"
+					},
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"path": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_accept": {
+			"parameters": {
+				"properties": {
+					"ids": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"written": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_config": {
+			"parameters": {
+				"properties": {
+					"agentSkillDir": {
+						"type": "string"
+					},
+					"autoAccept": {
+						"type": "boolean"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"intervalMinutes": {
+						"type": "number"
+					},
+					"llmApiKey": {
+						"type": "string"
+					},
+					"llmBaseUrl": {
+						"type": "string"
+					},
+					"llmModel": {
+						"type": "string"
+					},
+					"maxCandidatesPerRun": {
+						"type": "number"
+					},
+					"mergeThreshold": {
+						"type": "number"
+					},
+					"mirrorDir": {
+						"type": "string"
+					},
+					"model": {
+						"type": "string"
+					},
+					"provider": {
+						"type": "string"
+					},
+					"reset": {
+						"type": "boolean"
+					},
+					"skillLanguage": {
+						"enum": [
+							"zh",
+							"en"
+						],
+						"type": "string"
+					},
+					"windowDays": {
+						"type": "number"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"agentSkillDir": {
+						"type": "string"
+					},
+					"autoAccept": {
+						"type": "boolean"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"intervalMinutes": {
+						"type": "number"
+					},
+					"llmConfigured": {
+						"type": "boolean"
+					},
+					"mergeThreshold": {
+						"type": "number"
+					},
+					"message": {
+						"type": "string"
+					},
+					"mirrorDir": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"skillLanguage": {
+						"type": "string"
+					},
+					"windowDays": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_list": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"candidates": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_reject": {
+			"parameters": {
+				"properties": {
+					"ids": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"removed": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_run": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"candidates": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"digests": {
+						"type": "number"
+					},
+					"jobId": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"queued": {
+						"type": "number"
+					},
+					"status": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_extract_status": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"agentSkillDir": {
+						"type": "string"
+					},
+					"autoAccept": {
+						"type": "boolean"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"evolutionQueue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"intervalMinutes": {
+						"type": "number"
+					},
+					"lastRunAt": {
+						"type": "string"
+					},
+					"lastRunSummary": {
+						"type": "string"
+					},
+					"llmConfigured": {
+						"type": "boolean"
+					},
+					"mergeThreshold": {
+						"type": "number"
+					},
+					"message": {
+						"type": "string"
+					},
+					"mirrorDir": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queued": {
+						"type": "number"
+					},
+					"skillLanguage": {
+						"type": "string"
+					},
+					"windowDays": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_get": {
+			"parameters": {
+				"properties": {
+					"cwd": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"ok": {
+						"type": "boolean"
+					},
+					"skill": {
+						"additionalProperties": true,
+						"properties": {
+							"content": {
+								"type": "string"
+							},
+							"description": {
+								"type": "string"
+							},
+							"editable": {
+								"type": "boolean"
+							},
+							"metadata": {
+								"additionalProperties": true,
+								"type": "object"
+							},
+							"modelInvocable": {
+								"type": "boolean"
+							},
+							"name": {
+								"type": "string"
+							},
+							"nested": {
+								"type": "boolean"
+							},
+							"path": {
+								"type": "string"
+							},
+							"provider": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string"
+							},
+							"userInvocable": {
+								"type": "boolean"
+							},
+							"whenToUse": {
+								"type": "string"
+							}
+						},
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_governance_decide": {
+			"parameters": {
+				"properties": {
+					"decision": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"decision"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"conflict": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"kind": {
+						"type": "string"
+					},
+					"lesson": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"proposal": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_governance_run": {
+			"parameters": {
+				"properties": {
+					"only": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"jobId": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"roundId": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string"
+					},
+					"stop": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_governance_status": {
+			"parameters": {
+				"properties": {
+					"skill": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"config": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"conflictCounts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"conflicts": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"dir": {
+						"type": "string"
+					},
+					"evolutionQueue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"lessons": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"lineage": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"proposals": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"reports": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"schedule": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_history": {
+			"parameters": {
+				"properties": {
+					"kind": {
+						"type": "string"
+					},
+					"limit": {
+						"type": "number"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"dir": {
+						"type": "string"
+					},
+					"filter": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"records": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"total": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_list": {
+			"parameters": {
+				"properties": {
+					"cwd": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"cwd": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"skills": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"declaredName": {
+									"type": "string"
+								},
+								"description": {
+									"type": "string"
+								},
+								"dir": {
+									"type": "string"
+								},
+								"dirName": {
+									"type": "string"
+								},
+								"editable": {
+									"type": "boolean"
+								},
+								"group": {
+									"type": "string"
+								},
+								"modelInvocable": {
+									"type": "boolean"
+								},
+								"name": {
+									"type": "string"
+								},
+								"nameValid": {
+									"type": "boolean"
+								},
+								"nested": {
+									"type": "boolean"
+								},
+								"parent": {
+									"type": "string"
+								},
+								"provider": {
+									"type": "string"
+								},
+								"shadowedBy": {
+									"type": "string"
+								},
+								"shadows": {
+									"items": {
+										"type": "string"
+									},
+									"type": "array"
+								},
+								"source": {
+									"type": "string"
+								},
+								"tags": {
+									"items": {
+										"type": "string"
+									},
+									"type": "array"
+								},
+								"userInvocable": {
+									"type": "boolean"
+								},
+								"whenToUse": {
+									"type": "string"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"skills"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_optimize_decide": {
+			"parameters": {
+				"properties": {
+					"decision": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"decision"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"proposal": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_optimize_run": {
+			"parameters": {
+				"properties": {
+					"skill": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"budget": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"jobId": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"queue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"roundId": {
+						"type": "string"
+					},
+					"skills": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"status": {
+						"type": "string"
+					},
+					"stop": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_optimize_status": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"config": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"configFile": {
+						"type": "string"
+					},
+					"dir": {
+						"type": "string"
+					},
+					"evolutionQueue": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"proposals": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"redlines": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"regression": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"reports": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"schedule": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_policy": {
+			"parameters": {
+				"properties": {
+					"cwd": {
+						"type": "string"
+					},
+					"enabled": {
+						"type": "boolean"
+					},
+					"modelInvocable": {
+						"type": "boolean"
+					},
+					"name": {
+						"type": "string"
+					},
+					"userInvocable": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"modelInvocable": {
+						"type": "boolean"
+					},
+					"mtimeMs": {
+						"type": "number"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"path": {
+						"type": "string"
+					},
+					"userInvocable": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_pull_pending": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"conflict": {
+						"type": "number"
+					},
+					"failed": {
+						"type": "number"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"pendingFile": {
+						"type": "string"
+					},
+					"pulled": {
+						"type": "number"
+					},
+					"remaining": {
+						"type": "number"
+					},
+					"results": {
+						"items": {},
+						"type": "array"
+					},
+					"satisfied": {
+						"type": "number"
+					},
+					"total": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok",
+					"message",
+					"total",
+					"pulled",
+					"satisfied",
+					"conflict",
+					"failed"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_purge": {
+			"parameters": {
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"purged": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_quality": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"backlog": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"cohort": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"funnel": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"history": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"sources": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"summary": {
+						"type": "string"
+					},
+					"unavailable": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_restore": {
+			"parameters": {
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"restored": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_rollback": {
+			"parameters": {
+				"properties": {
+					"reason": {
+						"type": "string"
+					},
+					"target": {
+						"type": "string"
+					},
+					"versionId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"target",
+					"versionId"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"missingCredentials": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"restoredTo": {
+						"type": "string"
+					},
+					"skippedLarge": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"target": {
+						"type": "string"
+					},
+					"trashed": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"version": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_save": {
+			"parameters": {
+				"properties": {
+					"content": {
+						"type": "string"
+					},
+					"cwd": {
+						"type": "string"
+					},
+					"expectedMtime": {
+						"type": "number"
+					},
+					"name": {
+						"type": "string"
+					},
+					"overwrite": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"name",
+					"content"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"bytes": {
+						"type": "number"
+					},
+					"message": {
+						"type": "string"
+					},
+					"mtimeMs": {
+						"type": "number"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"path": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_snapshot": {
+			"parameters": {
+				"properties": {
+					"label": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"archiveBytes": {
+						"type": "number"
+					},
+					"fileCount": {
+						"type": "number"
+					},
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_snapshot_list": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"ok": {
+						"type": "boolean"
+					},
+					"snapshots": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"archiveBytes": {
+									"type": "number"
+								},
+								"at": {
+									"type": "number"
+								},
+								"fileCount": {
+									"type": "number"
+								},
+								"id": {
+									"type": "string"
+								},
+								"label": {
+									"type": "string"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"snapshots"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_snapshot_restore": {
+			"parameters": {
+				"properties": {
+					"dryRun": {
+						"type": "boolean"
+					},
+					"force": {
+						"type": "boolean"
+					},
+					"id": {
+						"type": "string"
+					},
+					"pathMap": {}
+				},
+				"required": [
+					"id"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"create": {
+						"type": "number"
+					},
+					"dryRun": {
+						"type": "boolean"
+					},
+					"failed": {
+						"items": {},
+						"type": "array"
+					},
+					"id": {
+						"type": "string"
+					},
+					"integrity": {
+						"type": "string"
+					},
+					"missingCredentials": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"overwrite": {
+						"type": "number"
+					},
+					"pendingPulls": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"plan": {
+						"items": {},
+						"type": "array"
+					},
+					"preSnapshot": {
+						"oneOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rejected": {
+						"type": "number"
+					},
+					"rejectedPaths": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"remapped": {
+						"type": "number"
+					},
+					"same": {
+						"type": "number"
+					},
+					"skipped": {
+						"type": "number"
+					},
+					"skippedPaths": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"total": {
+						"type": "number"
+					},
+					"unchanged": {
+						"type": "number"
+					},
+					"written": {
+						"type": "number"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_snapshot_transfer": {
+			"parameters": {
+				"properties": {
+					"action": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"action",
+					"path"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"bytes": {
+						"type": "number"
+					},
+					"files": {
+						"type": "number"
+					},
+					"id": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"path": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_stats": {
+			"parameters": {
+				"properties": {
+					"session": {
+						"type": "string"
+					},
+					"weeks": {
+						"type": "number"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"badLines": {
+						"type": "number"
+					},
+					"dir": {
+						"type": "string"
+					},
+					"events": {
+						"type": "number"
+					},
+					"files": {
+						"type": "number"
+					},
+					"health": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"retentionDays": {
+						"type": "number"
+					},
+					"sid": {
+						"type": "string"
+					},
+					"weeks": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_studio_backup": {
+			"parameters": {
+				"properties": {
+					"action": {
+						"type": "string"
+					},
+					"file": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"label": {
+						"type": "string"
+					},
+					"to": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"action"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"result": {
+						"additionalProperties": true,
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_studio_restore": {
+			"parameters": {
+				"properties": {
+					"dryRun": {
+						"type": "boolean"
+					},
+					"file": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"pathMap": {},
+					"resolutions": {}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"counts": {
+						"additionalProperties": true,
+						"type": "object"
+					},
+					"dryRun": {
+						"type": "boolean"
+					},
+					"message": {
+						"type": "string"
+					},
+					"needsCredentials": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"pending": {
+						"items": {
+							"additionalProperties": true,
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"preRestore": {
+						"type": "string"
+					},
+					"reportId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok",
+					"message"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_sync": {
+			"parameters": {
+				"properties": {
+					"action": {
+						"type": "string"
+					},
+					"channel": {
+						"type": "string"
+					},
+					"settings": {
+						"type": "string"
+					},
+					"snapshotId": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"action"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"action": {
+						"type": "string"
+					},
+					"bytes": {
+						"type": "number"
+					},
+					"channel": {
+						"type": "string"
+					},
+					"created": {
+						"type": "boolean"
+					},
+					"files": {
+						"type": "number"
+					},
+					"gistId": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"note": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"pushed": {
+						"type": "boolean"
+					},
+					"remoteId": {
+						"type": "string"
+					},
+					"snapshotId": {
+						"type": "string"
+					},
+					"sync": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_trash": {
+			"parameters": {
+				"properties": {
+					"cwd": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name"
+				],
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"from": {
+						"type": "string"
+					},
+					"id": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_trash_list": {
+			"parameters": {
+				"properties": {},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"batches": {
+						"items": {
+							"additionalProperties": true,
+							"properties": {
+								"entries": {
+									"items": {
+										"additionalProperties": true,
+										"type": "object"
+									},
+									"type": "array"
+								},
+								"id": {
+									"type": "string"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"ok": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"ok",
+					"batches"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_update_apply": {
+			"parameters": {
+				"properties": {
+					"name": {
+						"type": "string"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"added": {
+						"type": "number"
+					},
+					"annotationReapplied": {
+						"type": "boolean"
+					},
+					"backupPath": {
+						"type": "string"
+					},
+					"changed": {
+						"type": "boolean"
+					},
+					"deleted": {
+						"type": "number"
+					},
+					"lockUpdated": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"message": {
+						"type": "string"
+					},
+					"modified": {
+						"type": "number"
+					},
+					"name": {
+						"type": "string"
+					},
+					"newCommit": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"oldCommit": {
+						"type": "string"
+					},
+					"preservedFiles": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"prunedBackups": {
+						"type": "number"
+					},
+					"stage": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"ok",
+					"message",
+					"name",
+					"changed",
+					"oldCommit",
+					"newCommit",
+					"added",
+					"deleted",
+					"modified",
+					"backupPath",
+					"preservedFiles",
+					"annotationReapplied",
+					"lockUpdated"
+				],
+				"type": "object"
+			}
+		},
+		"skillmgr_update_check": {
+			"parameters": {
+				"properties": {
+					"root": {
+						"type": "string"
+					},
+					"timeoutMs": {
+						"type": "number"
+					}
+				},
+				"type": "object"
+			},
+			"output": {
+				"additionalProperties": false,
+				"properties": {
+					"message": {
+						"type": "string"
+					},
+					"ok": {
+						"type": "boolean"
+					},
+					"skills": {
+						"items": {
+							"additionalProperties": false,
+							"properties": {
+								"dir": {
+									"type": "string"
+								},
+								"localSha": {
+									"type": "string"
+								},
+								"name": {
+									"type": "string"
+								},
+								"note": {
+									"type": "string"
+								},
+								"ref": {
+									"type": "string"
+								},
+								"repo": {
+									"type": "string"
+								},
+								"status": {
+									"type": "string"
+								},
+								"subPath": {
+									"type": "string"
+								},
+								"upstreamSha": {
+									"type": "string"
+								},
+								"via": {
+									"type": "string"
+								}
+							},
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"totals": {
+						"additionalProperties": false,
+						"properties": {
+							"behind": {
+								"type": "number"
+							},
+							"checked": {
+								"type": "number"
+							},
+							"determinable": {
+								"type": "number"
+							},
+							"failed": {
+								"type": "number"
+							},
+							"latest": {
+								"type": "number"
+							},
+							"total": {
+								"type": "number"
+							},
+							"unknownVersion": {
+								"type": "number"
+							}
+						},
+						"required": [
+							"total",
+							"checked",
+							"determinable"
+						],
+						"type": "object"
+					}
+				},
+				"required": [
+					"ok",
+					"message",
+					"totals",
+					"skills"
+				],
+				"type": "object"
+			}
+		}
+	},
+	"routes": {
+		"/api/dsh-studio/distill/decide": [
+			"POST"
+		],
+		"/api/dsh-studio/distill/run": [
+			"POST"
+		],
+		"/api/dsh-studio/distill/source": [
+			"GET"
+		],
+		"/api/dsh-studio/distill/status": [
+			"GET"
+		],
+		"/api/dsh-studio/extract-accept": [
+			"POST"
+		],
+		"/api/dsh-studio/extract-candidate": [
+			"POST"
+		],
+		"/api/dsh-studio/extract-candidates": [
+			"GET"
+		],
+		"/api/dsh-studio/extract-config": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/extract-recent": [
+			"GET"
+		],
+		"/api/dsh-studio/extract-reject": [
+			"POST"
+		],
+		"/api/dsh-studio/extract-run": [
+			"POST"
+		],
+		"/api/dsh-studio/extract-status": [
+			"GET"
+		],
+		"/api/dsh-studio/governance/decide": [
+			"POST"
+		],
+		"/api/dsh-studio/governance/report": [
+			"GET"
+		],
+		"/api/dsh-studio/governance/run": [
+			"POST"
+		],
+		"/api/dsh-studio/governance/status": [
+			"GET"
+		],
+		"/api/dsh-studio/history": [
+			"GET"
+		],
+		"/api/dsh-studio/history/rollback": [
+			"POST"
+		],
+		"/api/dsh-studio/lifecycle": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/list": [
+			"GET"
+		],
+		"/api/dsh-studio/mcp": [
+			"GET",
+			"POST",
+			"DELETE"
+		],
+		"/api/dsh-studio/mcp/catalog": [
+			"GET"
+		],
+		"/api/dsh-studio/mcp/catalog-eval": [
+			"GET"
+		],
+		"/api/dsh-studio/mcp/catalog-eval/run": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/credential": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/prefetch": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/registry-corrupt": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/mcp/reload": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/settings": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/takeover": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/tools": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/unregister": [
+			"POST"
+		],
+		"/api/dsh-studio/mcp/update-check": [
+			"GET"
+		],
+		"/api/dsh-studio/mcp/verify": [
+			"POST"
+		],
+		"/api/dsh-studio/optimizer/decide": [
+			"POST"
+		],
+		"/api/dsh-studio/optimizer/override": [
+			"POST"
+		],
+		"/api/dsh-studio/optimizer/report": [
+			"GET"
+		],
+		"/api/dsh-studio/optimizer/run": [
+			"POST"
+		],
+		"/api/dsh-studio/optimizer/status": [
+			"GET"
+		],
+		"/api/dsh-studio/policy": [
+			"POST"
+		],
+		"/api/dsh-studio/purge": [
+			"POST"
+		],
+		"/api/dsh-studio/restore": [
+			"POST"
+		],
+		"/api/dsh-studio/skill": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/skill-export": [
+			"POST"
+		],
+		"/api/dsh-studio/skill-import": [
+			"POST"
+		],
+		"/api/dsh-studio/snapshot": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/snapshot/delete": [
+			"POST"
+		],
+		"/api/dsh-studio/snapshot/prune": [
+			"POST"
+		],
+		"/api/dsh-studio/snapshot/restore": [
+			"POST"
+		],
+		"/api/dsh-studio/snapshot/schedule": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/snapshot/transfer": [
+			"POST"
+		],
+		"/api/dsh-studio/studio-backup/export": [
+			"POST"
+		],
+		"/api/dsh-studio/studio-backup/remote": [
+			"POST"
+		],
+		"/api/dsh-studio/studio-backup/report": [
+			"GET"
+		],
+		"/api/dsh-studio/studio-backup/restore": [
+			"POST"
+		],
+		"/api/dsh-studio/studio-backup/status": [
+			"GET"
+		],
+		"/api/dsh-studio/studio-backup/verify": [
+			"POST"
+		],
+		"/api/dsh-studio/sync": [
+			"GET",
+			"POST"
+		],
+		"/api/dsh-studio/sync/pull": [
+			"POST"
+		],
+		"/api/dsh-studio/sync/push": [
+			"POST"
+		],
+		"/api/dsh-studio/telemetry/stats": [
+			"GET"
+		],
+		"/api/dsh-studio/trash": [
+			"GET",
+			"POST"
+		]
+	},
+	"events": [
+		"agent/created",
+		"agent/inbox/claimed",
+		"agent/turn-stopping",
+		"internal/config",
+		"mcp-manager/status",
+		"session/event",
+		"system-prompt/assemble",
+		"tools/execute",
+		"tools/post-execute",
+		"tools/pre-execute",
+		"tools/result"
+	],
+	"sections": [
+		"plugin:dsh-studio"
+	],
+	"exports": {
+		"index": [
+			"API",
+			"ExtractorStore",
+			"GUIDANCE",
+			"apply",
+			"applyPolicy",
+			"assembleCandidateFile",
+			"assembleFile",
+			"buildExtractorRoutes",
+			"buildExtractorTools",
+			"createMcpCatalogMount",
+			"extractorDefaults",
+			"getSkillDetail",
+			"inject",
+			"listSkills",
+			"loadCandidates",
+			"makeRoutes",
+			"name",
+			"runExtraction",
+			"saveCandidates",
+			"savePolicy",
+			"saveSkill",
+			"skillmgrUpdateCheckTool",
+			"splitFrontmatter",
+			"updateCandidate",
+			"writeSkill",
+			"writeSkillDual"
+		],
+		"mcp-surface": [
+			"FULL_PLUGIN",
+			"SURFACE_TOOL_NAMES",
+			"WEBSERVER_PLUGIN",
+			"apply",
+			"decideSurface",
+			"inject",
+			"name",
+			"profileComposition",
+			"readOnlyRegistry"
+		]
+	},
+	"defaults": {
+		"extractor": [
+			"agentSkillDir",
+			"archiveAfterDays",
+			"autoAccept",
+			"autoPerTurn",
+			"enabled",
+			"intervalMinutes",
+			"lastDigest",
+			"lastRunAt",
+			"lastRunSummary",
+			"llmApiKey",
+			"llmBaseUrl",
+			"llmModel",
+			"maxCandidatesPerRun",
+			"mergeThreshold",
+			"mirrorDir",
+			"model",
+			"provider",
+			"skillLanguage",
+			"staleAfterDays",
+			"windowDays"
+		],
+		"optimizer": {
+			"enabled": false,
+			"idleWindow": {
+				"start": "02:00",
+				"end": "06:00"
+			},
+			"idleMinutes": 30,
+			"minIntervalHours": 20,
+			"checkEveryMinutes": 10,
+			"limits": {
+				"maxSkills": 1,
+				"generations": 2,
+				"population": 2,
+				"maxModelCalls": 12,
+				"maxTokens": 40000,
+				"maxDurationMs": 300000,
+				"maxOutputTokens": 4000
+			},
+			"selection": {
+				"weeks": 2,
+				"minUses": 3,
+				"failureWeight": 10,
+				"exclude": [
+					"darwin-skill"
+				]
+			},
+			"gate": {
+				"minDelta": 0,
+				"criticalTolerance": 0,
+				"minGain": 0,
+				"minLengthRatio": 0.5,
+				"maxLengthRatio": 2,
+				"casesPerSkill": 4
+			},
+			"autonomy": {
+				"autoApplyLowRisk": true,
+				"lowRisk": [
+					"wording",
+					"example",
+					"order",
+					"format"
+				],
+				"structural": [
+					"steps",
+					"trigger",
+					"tools",
+					"sections",
+					"frontmatter"
+				],
+				"triggerKeys": [
+					"when_to_use",
+					"whenToUse",
+					"when-to-use",
+					"triggers",
+					"trigger",
+					"keywords",
+					"paths",
+					"globs",
+					"arguments",
+					"argument-hint"
+				],
+				"descriptionSimilarity": 0.5
+			},
+			"regression": {
+				"enabled": true,
+				"checks": 2
+			},
+			"redlines": {
+				"extraFrontmatterKeys": [],
+				"extraHeadingPatterns": [],
+				"extraLinePatterns": []
+			},
+			"provider": "",
+			"model": "",
+			"roots": []
+		},
+		"governance": {
+			"enabled": false,
+			"idleWindow": {
+				"start": "02:00",
+				"end": "06:00"
+			},
+			"idleMinutes": 30,
+			"minIntervalHours": 168,
+			"checkEveryMinutes": 10,
+			"incrementalConflicts": true,
+			"limits": {
+				"maxMergeProposals": 1,
+				"maxLessonProposals": 2,
+				"maxPairs": 2000,
+				"maxModelCalls": 8,
+				"maxTokens": 40000,
+				"maxDurationMs": 300000,
+				"maxOutputTokens": 4000
+			},
+			"merge": {
+				"minScore": 0.5,
+				"weights": {
+					"trigger": 0.4,
+					"steps": 0.25,
+					"tools": 0.2,
+					"coTrigger": 0.15
+				},
+				"weeks": 4
+			},
+			"conflicts": {
+				"triggerOverlap": 0.45,
+				"contradiction": 0.5
+			},
+			"lessons": {
+				"minTelemetryFailures": 2,
+				"weeks": 4,
+				"maxCitations": 20
+			},
+			"unused": {
+				"weeks": 4
+			},
+			"roots": [],
+			"exclude": [
+				"darwin-skill"
+			]
+		},
+		"distill": {
+			"enabled": false,
+			"idleWindow": {
+				"start": "02:00",
+				"end": "06:00"
+			},
+			"idleMinutes": 30,
+			"minIntervalHours": 24,
+			"checkEveryMinutes": 10,
+			"limits": {
+				"maxDrafts": 3,
+				"maxModelCalls": 12,
+				"maxTokens": 40000,
+				"maxDurationMs": 300000,
+				"maxOutputTokens": 4000
+			},
+			"gate": {
+				"minMean": 7,
+				"minCritical": 6,
+				"cases": 4
+			},
+			"dedupe": {
+				"minScore": 0.55
+			},
+			"maxQueued": 50
+		},
+		"studio-backup": {
+			"enabled": false,
+			"idleWindow": {
+				"start": "02:00",
+				"end": "06:00"
+			},
+			"idleMinutes": 30,
+			"minIntervalHours": 24,
+			"checkEveryMinutes": 10,
+			"keep": 7,
+			"keepPreRestore": 3,
+			"autoPush": false,
+			"remoteKeep": 7,
+			"remoteDir": "studio-backup",
+			"maxSkillFileBytes": 5242880,
+			"include": {
+				"registry": true,
+				"config": true,
+				"skills": true,
+				"history": true,
+				"data": true
+			}
+		}
+	}
+}
